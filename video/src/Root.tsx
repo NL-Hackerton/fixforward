@@ -12,6 +12,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { timeline, Scene } from "./timeline";
+import { Deck, DECK_SLIDES } from "./Deck";
 
 const FPS = 30;
 const BG = "#0b1020";
@@ -184,5 +185,10 @@ export const FixForward: React.FC = () => {
 
 export const Root: React.FC = () => {
   const total = timeline.reduce((acc, s) => acc + Math.round(s.seconds * FPS), 0);
-  return <Composition id="FixForward" component={FixForward} durationInFrames={total} fps={FPS} width={1920} height={1080} />;
+  return (
+    <>
+      <Composition id="FixForward" component={FixForward} durationInFrames={total} fps={FPS} width={1920} height={1080} />
+      <Composition id="Deck" component={Deck} durationInFrames={DECK_SLIDES} fps={1} width={1920} height={1080} />
+    </>
+  );
 };
