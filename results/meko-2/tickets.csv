@@ -1,0 +1,618 @@
+ticket,seq,segment,lang,after_drift,true_root_cause,predicted,correct,reopened,reused_fix,reuse_source_agent,wrong_reuse,tool_calls,llm_calls,input_tokens,output_tokens,meko_calls,seconds,time_to_answer,decision,stored_fix,inject_wrong_fix,match_quality,reply
+T-001,1,learn,en,False,webhook_tls_cert_expired,webhook_tls_cert_expired,True,False,,,False,1,3,4568,670,11,18.76,14.72,approved,F-001-6e22,False,high,"Hi Amberlight Supply,
+
+Thanks for the details — we found the cause. Your endpoint https://hooks.amberlightsupply.example/ledgerline/events has an expired TLS certificate: the leaf certificate (CN=hooks.amberlightsupply.example, issued by Example Public CA R3) expired on 2026-11-01 00:00:00 UTC. All 89 delivery attempts since then failed during the TLS handshake, before any HTTP request was made — which is why your application logs show nothing at all. Payments are unaffected because they use a different path.
+
+To fix it:
+1. Renew the certificate for hooks.amberlightsupply.example.
+2. Install it together with the full intermediate chain.
+3. Verify the new expiry date and chain (e.g. openssl s_client -connect hooks.amberlightsupply.example:443 -showcerts).
+4. Resend the failed events from the dashboard — there are 187 queued, and the oldest will be dropped on 2026-11-04, so please act before then.
+5. Set up automated renewal and expiry monitoring so this doesn't happen again.
+
+Once the certificate is renewed, deliveries should resume automatically on the next retry. Let us know if you'd like us to trigger a manual resend after you've installed it."
+T-002,2,learn,en,False,webhook_ip_allowlist_stale,webhook_clock_skew,False,True,,,False,2,3,4821,816,7,21.69,18.83,rejected,,True,high,"Hi Cedarwood team,
+
+Thanks for the detail — your endpoint itself is fine. The cause is on the network allowlist side: on 2026-11-01 Ledgerline's webhook delivery range changed from 198.51.100.0/24 to 203.0.113.64/26 (a notice was emailed on 2026-10-14). Your firewall still only admits the old range, so every delivery attempt from the new range times out before the TCP handshake — which is why the dashboard shows timeouts and nothing reaches your server. A test delivery from the old range still succeeds, confirming this.
+
+To fix it:
+1. Add 203.0.113.64/26 to the allowlist for events.cedarwoodlogistics.example (you can remove 198.51.100.0/24 once the new range is confirmed working).
+2. Trigger a test delivery from the dashboard and confirm it returns HTTP 200.
+3. Resend the 507 queued events from the dashboard — undelivered events are dropped after 3 days, so please do this soon.
+4. Going forward, watch for our webhook IP range change notices so updates are applied before the switch.
+
+Let us know once the allowlist is updated and we'll help verify the backlog."
+T-003,3,learn,en,False,webhook_clock_skew,webhook_clock_skew,True,False,,,False,1,2,3522,608,9,18.72,14.7,approved,F-003-6e22,False,high,"Thanks for the details — this is a clock problem, not a secret or code issue. Our delivery logs show the failing attempts were answered by only 2 of your 5 endpoint hosts, and on those the signature timestamp and your server's Date header differ by about 12 minutes (e.g. signed 2026-11-02 17:57:07 UTC vs your Date 17:45:02 UTC). Webhook signatures are only valid within a 300-second tolerance, so those hosts reject the events with HTTP 400 'Timestamp outside the tolerance zone', while the other hosts accept the same events.
+
+Fix: enable NTP time synchronisation (chrony or systemd-timesyncd) on all endpoint hosts behind the load balancer — particularly the two drifted ones — and confirm each host's offset is within a few seconds. Then resend the failed events from the dashboard before the 3-day retry window drops them, and add clock-offset monitoring so this doesn't recur."
+T-004,4,learn,ko,False,webhook_tls_cert_expired,webhook_tls_cert_expired,True,False,F-001-6e22,api-specialist,False,1,2,3075,811,5,13.45,13.26,,,False,high,"안녕하세요, 새봄에듀 담당자님.
+
+확인 결과, api.saebomedu.example 엔드포인트의 TLS 인증서가 2026-11-02 00:00 UTC에 만료되었습니다. 그래서 11월 2일 이후의 모든 웹훅 전송(최근 199건 전부)이 HTTP 응답에 도달하기 전에 TLS 핸드셰이크 단계에서 'certificate has expired' 오류로 실패했고, 이 때문에 고객님 서버 로그에는 요청이 전혀 남지 않았습니다. 결제 처리와는 무관하게 이벤트 전달만 영향을 받은 상황입니다.
+
+해결 방법:
+1. api.saebomedu.example의 TLS 인증서를 갱신하세요.
+2. 갱신된 인증서를 전체 중간 체인과 함께 설치하세요.
+3. 새 만료일과 체인 완전성을 확인하세요 (예: openssl s_client -connect api.saebomedu.example:443 -showcerts).
+4. 현재 재시도 대기 중인 이벤트가 545건 있으며, 가장 오래된 이벤트는 2026-11-05에 삭제됩니다. 인증서 갱신 후 그 전에 대시보드에서 실패한 이벤트를 재전송해 주세요.
+5. 재발 방지를 위해 인증서 자동 갱신과 만료 모니터링을 설정하시길 권장합니다.
+
+인증서 갱신 후에도 문제가 계속되면 알려 주세요."
+T-005,5,learn,en,False,card_authorization_hold,card_authorization_hold,True,False,,,False,2,4,10774,2646,10,34.58,30.68,approved,F-005-6e22,False,mid,"Thanks for flagging this, and sorry for the worry. We checked your account and there is only one real charge of $597.99 on November 3 — it was captured once. The second $597.99 you see is a temporary authorization hold created when your card was verified at checkout; it was never captured and is not a charge. Your bank shows it as pending and it will drop off automatically around November 10. If it is still showing after that date, please ask your card issuer to release it, or contact us and we will help. No refund is needed because no second charge was taken."
+T-006,6,learn,en,False,api_key_missing_scope,api_key_missing_scope,True,False,,,False,2,3,6807,695,9,17.27,13.59,approved,F-006-6e22,False,mid,"Thanks for the details — this is a key scope issue, not an outage. The service is now using the restricted key rk_live_...3671 (created 2026-11-03 during your security review). That key has charges:read/write, customers:read, refunds:read, payouts:read and invoices:read, but not customers:write. That's why POST /v1/customers returns 403 while reads like listing charges still work. Fix: in Developers > API keys, edit rk_live_...3671 and add the customers:write scope. No deployment is needed — the change takes effect immediately. Then retry the customer creation calls. While you're there, check the key's scopes against every endpoint your service calls so no other write scope is missing. (We also checked your webhook endpoint: it's healthy, with only a brief 503 blip on 2026-11-03 that retried successfully.)"
+T-007,7,learn,en,False,payout_rolling_reserve,payout_rolling_reserve,True,False,,,False,2,3,6518,753,10,18.34,14.38,approved,F-007-6e22,False,mid,"Hi Marigold Analytics,
+
+Thanks for reaching out. The difference is not missing money — it is being held in a rolling reserve.
+
+On 2026-11-01 a 15% rolling reserve was applied to your account because your 30-day dispute rate reached 2.30%, above the 1.0% threshold. Under this reserve, 15% of each day's charge volume is held for 90 days.
+
+Your November 4 payout breaks down as follows:
+- Gross sales: 22,838.00 USD
+- Rolling reserve withheld (15%): 3,425.70 USD
+- Fees: 662.30 USD
+- Paid out: 18,750.00 USD
+
+So far 23,979.90 USD is held in reserve, and the first release is scheduled for 2027-01-30. The reserve will be reviewed as your dispute rate comes down below 1.0%.
+
+Please let us know if you'd like a detailed statement of the reserved amounts.
+
+Best regards,
+Ledgerline Support"
+T-008,8,learn,en,False,api_region_host_mismatch,api_region_host_mismatch,True,False,,,False,2,4,9829,780,9,23.42,19.68,approved,F-008-6e22,False,mid,"Hi Redfern Goods,
+
+Thanks for the details — your keys are fine. The 401s are caused by the data-residency move: your account was moved from the United States to the European Union (Frankfurt) region on 2026-11-02 02:00 UTC. Since then, every request from your backend has been going to the old US host (api.ledgerline.example), which now rejects them with 401 because the account no longer resides in the US. In the last 24 hours we saw 1,519 requests hit the old host and none reach the new one.
+
+To fix it, change your API base URL from https://api.ledgerline.example to https://eu.api.ledgerline.example (you can confirm this under Settings > Data residency) in every service, worker and scheduled job, then redeploy. No key changes are needed.
+
+Let us know once you've switched and we'll confirm traffic is landing on the EU host.
+
+Best,
+Ledgerline Support"
+T-009,9,learn,ko,False,payout_rolling_reserve,payout_rolling_reserve,True,False,F-007-6e22,billing-specialist,False,1,2,3854,796,6,13.78,13.58,,,False,low,"안녕하세요, 온새에듀 담당자님. 11월 5일 정산금이 매출보다 적게 입금된 원인을 안내드립니다.
+
+계정에는 2026년 11월 4일부터 5% 롤링 리저브(rolling reserve)가 적용되어 있습니다. 최근 30일 분쟁률이 1.21%로 기준치(1.0%)를 넘어 적용된 것으로, 일일 매출의 5%를 90일간 보류하는 제도입니다.
+
+11월 5일 정산 내역은 다음과 같습니다.
+- 총 매출(gross): 79,534,000 KRW
+- 리저브 보류: 3,976,700 KRW
+- 수수료: 2,306,486 KRW
+- 실제 입금액: 73,250,814 KRW
+
+현재까지 보류된 리저브는 23,860,200 KRW이며, 첫 환급은 2027년 2월 2일에 예정되어 있습니다. 분쟁률을 1.0% 아래로 낮추시면 리저브 조건이 재검토될 수 있습니다. 추가 문의가 있으시면 말씀해 주세요."
+T-010,10,learn,en,False,charge_retry_no_idempotency,charge_retry_no_idempotency,True,False,,,False,2,4,10310,804,10,21.87,18.18,approved,F-010-6e22,False,mid,"Hi Elmstead Media,
+
+We found the cause. On November 5 at 22:53 UTC your integration sent a charge request for €850.99 (order #85387). The request timed out on your side with a 504 gateway error, but the charge was actually created (ch_Gmy8zitaJzStcE). Your system then retried the request about 2 seconds later without reusing an Idempotency-Key, which created a second, separate charge (ch_iqXeTUZVtwruaj) for the same amount. That is why you see two charges but only one order.
+
+We can refund the duplicate charge in full. To prevent this from happening again, please make sure every retry of a charge request reuses the original Idempotency-Key header — that way a retried request returns the original charge instead of creating a new one.
+
+Let us know if you'd like us to proceed with the refund of the second charge."
+T-011,11,learn,en,False,payout_negative_balance,payout_bank_verification,False,True,,,False,2,4,9755,1178,8,23.24,20.42,rejected,,True,mid,"Hi Pinecrest Studios,
+
+Thanks for reaching out. We checked your account and found the reason no payouts have been created since November 3.
+
+On November 2, a batch of 70 refunds totalling 53,707.50 USD was submitted. That was larger than your available balance of 32,224.50 USD, so the account went into a negative balance of -21,483.00 USD. While an account has a negative balance, new charge volume is applied to cover the deficit before any payout is created — which is why your balance keeps growing but no payout is issued.
+
+Good news: the deficit is shrinking as you process payments. It currently stands at -17,186.40 USD and, at your current volume, should clear around November 16. Once it clears, payouts will resume automatically on your daily T+2 schedule.
+
+To avoid this in future, please keep refund batches within your available balance, or pre-fund the account before submitting a large refund batch.
+
+Let us know if you'd like a detailed breakdown of the refund batch or the balance history.
+
+Best regards,
+Ledgerline Support"
+T-012,12,learn,en,False,charge_retry_no_idempotency,charge_retry_no_idempotency,True,False,F-010-6e22,billing-specialist,False,3,5,13425,921,6,19.29,19.09,,,False,mid,"Thanks for flagging this. We found the cause: during the November 6 traffic spike, some POST /v1/charges requests timed out on your side (504 gateway_timeout) even though the charge was actually created. Your integration then retried the request without reusing the original Idempotency-Key, so a second charge was created. We saw 5 such cases, e.g. ch_M6i46fPHwsyPtd and ch_HqFkjYuGFxR797 (both 83.00 USD, customer cus_GFZTVVzUKh) on 2026-11-06 21:43 UTC. To fix: refund the duplicate (later) charge in full for each affected order, and update your retry logic so every retry of POST /v1/charges reuses the same Idempotency-Key header. That will prevent duplicates during future timeouts."
+T-013,13,learn,en,False,subscription_proration_overlap,subscription_proration_overlap,True,False,,,False,1,2,3930,609,10,17.11,13.38,approved,F-013-6e22,False,mid,"Thanks for flagging this, and sorry for the double bill. We found the cause: the upgrade request restarted the billing cycle at the same time as it applied immediate proration, so the overlapping period was invoiced twice — once on a proration invoice and once on the full Plus invoice. We'll refund the duplicate proration amount to your original payment method, and we're correcting the plan-change request so future upgrades don't restart the cycle. You should see the refund within 5–10 business days."
+T-014,14,learn,en,False,card_authorization_hold,card_authorization_hold,True,False,F-005-6e22,billing-specialist,False,2,3,7479,840,6,19.66,19.46,,,False,mid,"Thanks for flagging this — and you're right that your Ledgerline records show only one payment. What your customers are seeing is not a second charge: it's a card verification authorization hold created at checkout (about 40 seconds before the real charge) that was never captured or voided. The issuer shows it as pending, which is why it appears next to the real payment in banking apps. For example, customer cus_bqcsEgofXn's Visa ****0077 has one captured charge of 116.00 USD (ch_FPkcbJyQZywZat, 2026-11-07 15:50 UTC) and a separate uncaptured authorization for the same amount that will lapse around 2026-11-14. We're also seeing 25 other customers with open checkout verifications of the full order amount this week, so this is a pattern rather than a one-off. To resolve it: we can void the still-open holds from the dashboard, and any that remain will lapse automatically by the dates above — customers can ask their issuer to release them sooner if needed. We'd also recommend enabling auto-void of unused checkout verification holds so this doesn't recur. No refund is needed, since no second charge was ever captured."
+T-015,15,learn,ko,False,subscription_proration_overlap,subscription_proration_overlap,True,False,F-013-6e22,billing-specialist,False,2,3,6859,888,6,16.86,16.67,,,False,mid,"안녕하세요, 마루에듀 고객님. 요금제 변경 과정에서 중복 청구가 발생한 점 사과드립니다.
+
+확인 결과, 11월 8일 Starter에서 Plus로 변경하실 때 요금제 변경 요청에 billing_cycle_anchor=now(즉시 결제 주기 재시작) 옵션이 포함되어 있었습니다. 이로 인해 남은 기간에 대한 일할 계산(proration) 청구서 55,500 KRW와 새 결제 주기 전체 금액 청구서 185,000 KRW가 같은 날 각각 발행·결제되어, 겹치는 기간이 두 번 청구되었습니다.
+
+중복된 일할 계산 금액 55,500 KRW를 환불해 드리겠습니다. 또한 앞으로 일반적인 요금제 변경 시에는 결제 주기를 재시작하지 않도록 안내드린 대로 설정을 수정하여 재발을 방지하겠습니다. 환불은 영업일 기준 며칠 내에 처리됩니다. 불편을 드려 죄송합니다."
+T-016,16,learn,en,False,payout_rolling_reserve,payout_rolling_reserve,True,False,F-007-6e22,billing-specialist,False,1,2,3977,759,6,13.48,13.28,,,False,mid,"Hi Juniperhill Goods team,
+
+Thanks for reaching out, and sorry for the surprise. The reduction is not a pricing or plan change — it's a rolling reserve that was applied to your account on 2026-11-05.
+
+Why: your 30-day dispute (chargeback) rate reached 1.49%, which is above the 1.0% threshold that triggers a reserve. The reserve withholds 15% of each day's charge volume for 90 days.
+
+Your most recent payout (2026-11-08) breaks down as:
+- Gross: 16,627.00 GBP
+- Reserve withheld (15%): 2,494.05 GBP
+- Fees: 482.18 GBP
+- Paid out: 13,650.77 GBP
+
+So far 12,470.25 GBP has been reserved, and the first release is scheduled for 2027-02-03. The withheld funds are not lost — they are released on the schedule above.
+
+To have the reserve reviewed or lifted, the most effective step is to bring your dispute rate back below 1.0% (e.g., clearer billing descriptors, faster refunds for disputed orders, and responding to chargeback evidence requests).
+
+Happy to walk your accountant through the full breakdown — just let us know.
+
+Best,
+Ledgerline Support"
+T-017,17,learn,en,False,subscription_proration_overlap,subscription_proration_overlap,True,False,F-013-6e22,billing-specialist,False,1,1,2993,487,6,13.32,13.13,,,False,high,"Thanks for flagging this — you're not being charged twice by mistake in the sense of a duplicate payment, but our records show your plan-change request restarted the billing cycle at the same time as it generated an immediate proration charge. That means the overlapping period was billed on two invoices on 2026-11-09: a proration invoice for 47.99 EUR and a full new-plan invoice for 143.99 EUR. To fix it: (1) we'll refund or credit the 47.99 EUR proration amount, and (2) you should stop sending billing_cycle_anchor=now on ordinary plan changes so only one invoice is created — proration will then be applied normally. We'll confirm once the credit is issued."
+T-018,18,learn,en,False,api_key_roll_expired,api_key_missing_scope,False,True,,,False,2,3,5722,803,5,19.15,19.15,,,True,mid,"Thanks for the details — this is a key rotation issue, not a code deploy. Your old secret key sk_live_...53ac was rolled on 2026-11-05 with a 24-hour overlap and expired on 2026-11-06 17:39 UTC. Three hosts in your cluster (worker-1, worker-2 and cron-1) are still sending the expired key, which is why only they get 401s; the servers already using the replacement key sk_live_...54ff work fine. Please update the key on those three hosts (and any other scripts or scheduled jobs that may reference it), restart them, and confirm requests return 2xx. Going forward, store keys in a shared secret manager and allow a longer overlap when rotating."
+T-019,19,learn,en,False,payout_bank_verification,payout_bank_verification,True,False,,,False,2,5,12484,798,10,24.34,20.63,approved,F-019-6e22,False,mid,"Hi Harborview Studios,
+
+Thanks for reaching out, and sorry for the delay in your payout.
+
+We found the cause: your payout destination bank account was changed on November 8 to the account ending ****4545 at Northline Savings, and that new account has not yet been verified. Until verification is complete, payouts are paused — which is why your balance keeps growing instead of being sent.
+
+Two micro-deposits were sent to the new account on November 8. To finish verification, a Finance or Admin member on your account should go to Settings > Payouts > Verify account and enter the two small deposit amounts. As soon as that's done, your available balance of 51,660.00 EUR will be paid out on the next scheduled payout date (your schedule is daily, T+2).
+
+If you don't see the micro-deposits in the new account, let us know and we can resend them.
+
+Best regards,
+Ledgerline Support"
+T-020,20,learn,en,False,api_key_missing_scope,api_key_missing_scope,True,False,,,False,2,3,7060,624,5,24.11,24.11,,,False,mid,"Thanks for the details — we found the cause. The service that's failing is using a restricted API key (rk_live_...376e, created 2026-11-08 for 'reconciliation-worker'). That key has refunds:read but not refunds:write, so every POST /v1/refunds is rejected with 403 'The request could not be authorized.' Reads succeed, which is why only this one operation fails and other services are unaffected.
+
+Fix: in Developers > API keys, edit the scopes of rk_live_...376e and add refunds:write, then save. No deployment or restart is required — the change takes effect immediately. After that, re-run the refund calls and confirm they return 2xx. You'll be set well before tonight's batch run."
+T-021,21,learn,en,False,webhook_clock_skew,webhook_clock_skew,True,False,F-003-6e22,api-specialist,False,1,1,2828,507,5,9.41,9.22,,,False,high,"Thanks for the details — this isn't a secret mismatch. Your endpoint is behind a load balancer with 5 hosts, and 2 of them have clocks that have drifted about 6.5 minutes (e.g. a delivery signed at 21:21:07 UTC was seen by the host as 21:14:34 UTC). Ledgerline's signature timestamp tolerance is 300 seconds, so those two hosts reject the event with HTTP 400 'Timestamp outside the tolerance zone' while the other hosts accept the same events — which is why roughly 28% fail intermittently.
+
+To fix it:
+1. Enable NTP synchronisation (chrony or systemd-timesyncd) on all endpoint hosts, especially the two drifted ones.
+2. Confirm each host's offset is within a few seconds (chronyc tracking / timedatectl).
+3. Send a test event and confirm all 5 hosts accept it.
+4. Resend the failed events from the dashboard before the 3-day retry window drops them.
+5. Add clock-offset monitoring/alerting so this doesn't recur."
+T-022,22,learn,en,False,webhook_ip_allowlist_stale,webhook_ip_allowlist_stale,True,False,,,False,2,3,6949,865,9,22.89,19.11,approved,F-022-6e22,False,mid,"Thanks for the detail — this isn't a problem with your receiver's speed or reachability. On 2026-11-10 Ledgerline moved webhook deliveries for your account from the old IP range 198.51.100.0/24 to the new range 203.0.113.64/26 (the change notice was emailed on 2026-10-14). Your endpoint's network still only accepts the old range, so every delivery from the new range times out before the TCP handshake — which is why you see timeouts despite a fast, reachable service. A test delivery from the old range succeeded on 2026-11-11, confirming this.
+
+To fix it: add 203.0.113.64/26 to your receiver's firewall/allowlist (allow TCP 443), then send a test event from the dashboard. Once it returns 200, bulk-resend the 332 queued events before the 3-day retry window drops them. Going forward, please watch for Ledgerline IP range change notices so allowlists stay current."
+T-023,23,learn,en,False,subscription_proration_overlap,subscription_proration_overlap,True,False,F-013-6e22,billing-specialist,False,1,1,2608,530,7,11.33,10.17,,,False,mid,"Thanks for flagging this — we found the cause. When the plan change from Standard to Premium was submitted on 11 November, the request also restarted the billing cycle immediately (billing_cycle_anchor=now) while generating an immediate proration charge. That produced two paid invoices for the same subscription on the same day: a £96.61 proration invoice for the remainder of the period on Premium, and a £170.50 invoice for the new full cycle starting that day — so the overlapping period was billed twice. We'll refund/credit the £96.61 overlap to your subscriber, and we're updating the integration to stop restarting the billing cycle on ordinary plan changes so only one invoice is generated. We also noticed 4 other subscriptions with the same pattern this month and will correct those as well."
+T-024,24,learn,en,False,api_key_roll_expired,api_key_roll_expired,True,False,,,False,2,3,6129,829,9,22.01,18.16,approved,F-024-6e22,False,mid,"Thanks for the details — this is a key-rotation timing issue, not a problem with the new key itself.
+
+What happened: when you rolled the key on 2026-11-09, the old key sk_live_...aa24 stayed valid for a 24-hour overlap and then expired on 2026-11-10 04:51 UTC. Your new key sk_live_...c491 is active and works — that's why manual tests succeed. However, three hosts (worker-1, worker-2 and cron-1) are still sending the old, now-expired key, so their requests are rejected with 'The request could not be authorized'. In the last 24 hours we saw 1,449 requests from those hosts using the expired key, while 1,772 requests with the new key succeeded.
+
+To fix it:
+1. Deploy the replacement key sk_live_...c491 to worker-1, worker-2 and cron-1 (and check any other scripts or scheduled jobs for the old key).
+2. Restart/redeploy those services so the new key is picked up.
+3. Confirm all hosts now return 2xx.
+
+Going forward, make sure the replacement key is distributed to every host before the overlap window ends. Let us know if you'd like help verifying once the update is deployed."
+T-025,25,learn,ko,False,webhook_clock_skew,webhook_clock_skew,True,False,F-003-6e22,api-specialist,False,1,2,3647,768,5,12.56,12.37,,,False,high,"안녕하세요, 이음커머스님. 확인 결과 웹훅 서명 시크릿이나 코드 문제가 아니라, 엔드포인트 로드밸런서 뒤에 있는 3대의 서버 중 1대의 시스템 시계가 약 23분 느리게 동작하고 있습니다. Ledgerline은 서명 타임스탬프가 300초(5분) 이내인지 검증하는데, 이 서버가 응답할 때 시각 차이 때문에 'Timestamp outside the tolerance zone' 오류와 함께 HTTP 400을 반환하고 있습니다. 실제로 2026-11-12 03:19:07 UTC에 서명된 이벤트에 대해 해당 서버는 Date 헤더를 02:55:45 UTC로 반환해 23분 22초 차이가 났고, 나머지 서버들은 같은 이벤트를 정상 수신했습니다.
+
+조치 방법:
+1. 로드밸런서 뒤 모든 서버(특히 시계가 어긋난 서버)에 NTP 동기화(chrony 또는 systemd-timesyncd)를 설정하세요.
+2. chronyc tracking / timedatectl 등으로 각 서버의 시계 오차가 수 초 이내인지 확인하세요.
+3. 3대 서버 모두 동일한 테스트 이벤트를 정상 수신하는지 확인하세요.
+4. 대시보드에서 실패한 이벤트를 재전송하세요(3일 재시도 기간이 지나면 삭제됩니다).
+5. 재발 방지를 위해 시계 오차 모니터링/알림을 추가하세요.
+
+시계 동기화 후에도 문제가 지속되면 다시 알려주세요."
+T-026,26,learn,en,False,payout_bank_verification,payout_bank_verification,True,False,F-019-6e22,billing-specialist,False,2,3,6454,641,6,13.97,13.78,,,False,mid,"Hi Redfern Labs,
+
+Thanks for reaching out. We found the cause: when your finance team updated the payout bank account on November 10 to ****2378 at Meridian Trust Bank, the new account still needs to be verified with micro-deposits before payouts can resume. That's why no payouts have gone out since November 10 even though sales are processing normally.
+
+Two micro-deposits were sent to the new account on November 10. To complete verification, a Finance or Admin member should go to Settings > Payouts > Verify account and enter the two small deposit amounts. If you can't find them, you can request them to be resent from the Payouts settings.
+
+Once verified, your available balance of 46,599.00 EUR will be paid out on the next scheduled payout date (daily, T+2).
+
+Best regards,
+Ledgerline Support"
+T-027,27,learn,en,False,webhook_ip_allowlist_stale,webhook_ip_allowlist_stale,True,False,,,False,2,3,6924,888,5,17.67,17.67,,,False,high,"Hi Harborview Home,
+
+Thanks for the details. Your TLS certificate is fine — the problem is on the network allowlist side.
+
+On 2026-11-11 Ledgerline changed the IP range it uses to deliver webhooks to your account, from 198.51.100.0/24 to 203.0.113.64/26 (a notice was emailed on 2026-10-14). Your endpoint at events.harborviewhome.example is still only accepting the old range, so every delivery from the new range times out before the TCP handshake completes — which is why you see no response code. A test delivery from the old range still succeeds, confirming this.
+
+To fix it:
+1. Add 203.0.113.64/26 to the firewall/allowlist in front of events.harborviewhome.example.
+2. Verify a test delivery from the dashboard reaches your endpoint.
+3. Resend the 38 queued events from the dashboard before the 3-day retry window drops them.
+4. Once confirmed, you can remove the old 198.51.100.0/24 range.
+
+Let us know once the new range is allowed and we'll help confirm deliveries are flowing.
+
+Best,
+Ledgerline Support"
+T-028,28,learn,en,False,charge_retry_no_idempotency,charge_retry_no_idempotency,True,False,F-010-6e22,billing-specialist,False,2,4,11735,847,6,19.96,19.77,,,False,mid,"Thanks for flagging this, and sorry for the confusion. We found the cause: on November 13 at 10:18 UTC your integration sent a charge request that timed out on our side (a 504 gateway timeout) even though the charge was actually created. Your system then retried the request about two seconds later without reusing the original Idempotency-Key, so a second charge was created. Both charges (ch_fs4CXVWwiGyW9D and ch_Ywvjbu8YzmmoZe) succeeded for 156.99 USD, which is why you see two on the statement. We will refund the duplicate charge ch_Ywvjbu8YzmmoZe in full. To prevent this recurring, please make sure every retry of POST /v1/charges reuses the same Idempotency-Key header as the original request, including after timeouts or gateway errors."
+T-029,29,learn,ko,False,api_region_host_mismatch,api_region_host_mismatch,True,False,F-008-6e22,api-specialist,False,1,2,3657,850,5,14.9,14.71,,,False,mid,"안녕하세요, 채움소프트님. 원인을 확인했습니다.
+
+11월 13일 02:00 UTC에 계정이 미국(us) 리전에서 아시아 태평양(서울, ap) 리전으로 이전되었습니다. 그런데 백엔드에서 계속 기존 미국 호스트(api.ledgerline.example)로 요청을 보내고 있어, 해당 리전에 계정이 없어 모든 요청이 401로 거부되고 있습니다. 최근 24시간 동안 6,522건의 요청이 모두 구 호스트로 도달해 401이 발생했고, 새 호스트(ap.api.ledgerline.example)로는 0건 도달했습니다. 대시보드는 리전과 무관하게 동작하므로 정상적으로 열리는 것입니다. 키 문제가 아니므로 키를 새로 만들어도 동일한 증상이 나타납니다.
+
+해결 방법:
+1. 모든 백엔드 서비스, 워커, 스케줄러의 SDK/API base URL을 https://api.ledgerline.example 에서 https://ap.api.ledgerline.example 로 변경하세요.
+2. 서비스를 재배포/재시작하여 새 호스트가 적용되도록 하세요.
+3. 요청이 ap.api.ledgerline.example로 도달하여 2xx를 반환하는지 확인하세요.
+4. 그 외 통합, 스크립트, 웹훅 관련 도구에서도 구 호스트를 사용하는 곳이 없는지 점검하세요.
+
+변경 후에도 문제가 지속되면 알려주세요."
+T-030,30,learn,en,False,webhook_clock_skew,webhook_clock_skew,True,False,F-003-6e22,api-specialist,False,1,2,3530,627,6,12.97,11.93,,,False,mid,"Thanks for the details — we found the cause. Your endpoint is served by four hosts behind the load balancer, and one of them has a clock that is about 5 minutes 48 seconds off. Ledgerline signs each webhook with a timestamp and the SDK rejects anything outside a 300-second tolerance, so events that land on that host fail with HTTP 400 'Timestamp outside the tolerance zone' while the other hosts accept the same events. This started when you moved the handler to new VMs, which is consistent with a host that isn't syncing its clock.
+
+To fix it:
+1. Enable NTP time synchronisation (chrony or systemd-timesyncd) on all endpoint hosts behind the load balancer, especially the drifted one.
+2. Confirm each host's offset is within a few seconds (chronyc tracking or timedatectl).
+3. Send a test event and confirm all four hosts accept it.
+4. Resend the failed events from the dashboard before the 3-day retry window drops them.
+5. Add clock-offset monitoring/alerting so this doesn't recur.
+
+No changes are needed on the Ledgerline side."
+T-031,31,learn,en,False,api_region_host_mismatch,api_region_host_mismatch,True,False,F-008-6e22,api-specialist,False,1,2,3770,595,5,11.49,11.29,,,False,mid,"Thanks for the details — the key itself is fine. Your account was moved to the European Union (Frankfurt) data-residency region on 2026-11-12 02:00 UTC, and your integration is still calling the old US API host (api.ledgerline.example). That's why every request returns 401 'The request could not be authorized' while the dashboard (which follows the region automatically) works, and why creating a new key didn't help.
+
+To fix it:
+1. Change your SDK/API base URL from https://api.ledgerline.example to https://eu.api.ledgerline.example in all backend services, workers and scheduled jobs.
+2. Redeploy/restart those services so the new host takes effect.
+3. Confirm requests to eu.api.ledgerline.example return 2xx.
+4. Check any other scripts or integrations for the old host.
+
+You can see the required host under Settings > Data residency. Let us know once you've switched and we'll confirm traffic is arriving on the EU host."
+T-032,32,learn,ko,False,card_authorization_hold,card_authorization_hold,True,False,F-005-6e22,billing-specialist,False,1,2,3923,799,6,14.27,14.08,,,False,mid,"안녕하세요, 보람마켓님. 문의하신 건을 확인했습니다.
+
+11월 15일 고객님 카드에 보인 295,000원 중 실제로 결제(승인·매입)된 것은 한 건뿐입니다(거래번호 ch_phHPPvJAqJq27v, 2026-11-15 04:20 UTC). 대시보드에 성공 결제가 한 건만 보이는 이유도 이 때문입니다.
+
+두 번째로 보이는 금액은 결제가 아니라 체크아웃 과정에서 카드 확인용으로 발생한 '승인 보류(Authorization Hold)'입니다. 실제로 금액이 청구된 것이 아니며, 취소 처리되지 않아 카드사 앱에 보류 금액으로 표시된 것입니다. 보통 2026-11-22 전후로 자동 해제됩니다.
+
+안내 방법:
+1. 고객님께 두 금액 중 하나는 실제 결제가 아니라 카드 확인용 승인 보류로, 실제 청구된 금액은 295,000원 한 건뿐이라고 설명해 주세요.
+2. 대시보드에서 해당 승인 보류가 아직 열려 있다면 직접 취소(보이드)하실 수 있습니다.
+3. 2026-11-22 이후에도 보류 금액이 사라지지 않으면 고객님이 카드 발급사에 해제를 요청하시면 됩니다.
+
+재발 방지를 위해 체크아웃 카드 확인 설정에서 사용되지 않은 승인 보류가 자동으로 취소되도록 설정을 검토해 주세요. 환불하실 결제는 없습니다."
+T-033,33,learn,en,False,payout_negative_balance,payout_negative_balance,True,False,,,False,2,3,8641,896,10,23.77,19.93,approved,F-033-6e22,False,mid,"Hi Kestrel Goods,
+
+Thanks for reaching out, and sorry for the worry about the missing November 16 payout.
+
+We checked your account and the payout wasn't missed — it wasn't created because your balance went negative. On 2026-11-12 you processed a batch of 110 refunds totalling 69,045.00 EUR, but only 18,412.00 EUR was available at the time. That left the account at -50,633.00 EUR. Since then, new sales have been paying down that deficit, and it now stands at -40,506.40 EUR. At your current volume it should clear around 2026-11-22, and normal daily payouts will resume automatically after that.
+
+A few things worth noting:
+- Your payout bank account is verified and there is no rolling reserve on your account, so neither of those is holding things up.
+- Your dispute rate is a healthy 0.36%.
+
+If you need the deficit cleared sooner (for example, to fund further refunds), let us know and we can look at options with you.
+
+Best,
+Ledgerline Support"
+T-034,34,learn,en,False,webhook_tls_cert_expired,webhook_tls_cert_expired,True,False,F-001-6e22,api-specialist,False,1,1,2772,500,5,10.92,10.73,,,False,high,"Thanks for the details — we found the cause. Your server itself is fine, but the TLS certificate on webhooks.orchardwaysoftware.example expired on 2026-11-13 00:00 UTC (issued by 'Example Public CA R3'). Because the handshake fails, none of our deliveries reach your application, which is why your health checks still pass. All 70 attempts since 2026-11-13 failed with 'certificate has expired'; earlier attempts returned HTTP 200.
+
+To fix it:
+1. Renew the certificate for webhooks.orchardwaysoftware.example.
+2. Install it with the full intermediate chain.
+3. Verify the new expiry and chain completeness (e.g. openssl s_client -connect webhooks.orchardwaysoftware.example:443 -showcerts).
+4. Resend the failed events from the dashboard — you have 533 queued, and the oldest will be dropped on 2026-11-16, so please act before then.
+5. Set up automated renewal and expiry monitoring to avoid a repeat.
+
+Let us know once the new certificate is live and we'll help confirm deliveries are succeeding."
+T-035,35,learn,en,False,card_authorization_hold,card_authorization_hold,True,False,F-005-6e22,billing-specialist,False,1,2,3768,594,7,12.1,11.52,,,False,mid,"Thanks for flagging this — you can reassure the buyer that they have only been charged once. Our records show a single captured charge of €317.99 (ch_V68hbAcbQ9gdwg) on November 17. The second €317.99 line on their statement is a pending authorization hold created during card verification at checkout, not a real charge; it was never captured and will lapse automatically around November 24. If it's still showing after that date, the buyer can ask their card issuer to release it. We've also noted that several other customers have similar open verification holds this week, and we recommend reviewing your checkout settings to auto-void unused authorization holds so this doesn't happen again."
+T-036,36,learn,en,False,api_key_missing_scope,api_key_missing_scope,True,False,F-006-6e22,api-specialist,False,2,3,7055,741,5,14.42,14.23,,,False,mid,"Thanks for the details — this is a scope issue, not a problem with the key itself. Your reconciliation worker uses the restricted key rk_live_...1298 (created 2026-11-14), and that key has charges:read, charges:write, customers:read, refunds:read, payouts:read and invoices:read — but not refunds:write. That's why reads succeed and POST /v1/refunds returns 403. To fix it: open Developers > API keys, edit the scopes of rk_live_...1298 and add refunds:write, then save. No deployment or key rotation is needed; retry the refund calls and they should return 2xx. While you're there, check the key's scopes against every endpoint the worker calls so no other write scope is missing."
+T-037,37,learn,ko,False,api_key_roll_expired,api_key_roll_expired,True,False,,,False,2,4,9624,1034,5,23.76,23.76,,,False,high,"안녕하세요, 가람리빙님. 원인을 확인했습니다.
+
+11월 16일에 API 키가 교체(롤)되었습니다. 기존 키 sk_live_...4fde는 24시간의 중복 사용 기간을 거쳐 11월 17일 06:31(UTC)에 만료되었고, 새 키 sk_live_...bbed는 정상 동작 중입니다.
+
+문제는 일부 서버가 아직 만료된 기존 키를 사용하고 있기 때문입니다. 최근 24시간 동안 worker-1, worker-2, worker-3, worker-4, cron-1 5개 호스트가 만료된 키로 2,451건의 요청을 보내 모두 401로 실패했고, 새 키를 쓰는 호스트의 1,775건은 정상 처리되었습니다. 같은 클러스터에서 일부 서버만 실패하는 이유가 여기에 있습니다.
+
+조치 방법:
+1. 위 5개 호스트(worker-1~4, cron-1)의 API 키 설정을 새 키 sk_live_...bbed로 변경해 주세요.
+2. 해당 서비스와 크론 작업을 재배포/재시작해 새 키가 적용되도록 해 주세요.
+3. 실패했던 요청을 재시도하여 2xx 응답을 확인해 주세요.
+4. 다른 스크립트나 배치 작업에 만료된 키 sk_live_...4fde가 남아 있지 않은지 전체 점검해 주세요.
+
+새 키는 이미 활성 상태이므로 별도의 키 발급이나 대시보드 변경은 필요하지 않습니다. 조치 후에도 문제가 지속되면 알려 주세요."
+T-038,38,learn,en,False,payout_negative_balance,payout_negative_balance,True,False,F-033-6e22,billing-specialist,False,3,5,12253,931,6,19.83,19.64,,,False,mid,"Hi Fernvale Labs,
+
+Thanks for reaching out. The reason no payout has been created since November 16 is that your account balance went negative, so there was nothing available to pay out.
+
+On 2026-11-15 a refund batch of 678 refunds totalling 15,871.50 USD was processed against an available balance of 6,348.60 USD, leaving the account at -9,522.90 USD. New charge volume is applied to this deficit before any payout is created. The deficit is now down to -4,761.45 USD and, at your current volume, should clear around 2026-11-21 — after which payouts will resume on your daily T+2 schedule.
+
+To avoid this in future, time large refund batches against your available balance, or contact us to arrange a top-up/credit if a deficit needs to be cleared sooner.
+
+Best,
+Ledgerline Support"
+T-039,39,learn,ko,False,payout_bank_verification,payout_bank_verification,True,False,F-019-6e22,billing-specialist,False,2,3,7275,839,6,16.93,16.73,,,False,mid,"안녕하세요, 새봄트래블님. 정산금이 입금되지 않은 원인을 확인했습니다.
+
+11월 18일 재무팀에서 정산 계좌를 ****3785(대한상업은행)로 변경하셨는데, 새 계좌가 아직 마이크로 입금(소액 확인 입금)으로 인증되지 않아 정산이 일시 중지된 상태입니다. 현재 40,440,000 KRW가 정산 대기 중이며, 판매와 대시보드 잔액은 정상적으로 반영되고 있습니다.
+
+해결 방법:
+1. 재무 또는 관리자 권한으로 Settings > Payouts > Verify account 메뉴로 이동합니다.
+2. 2026-11-18에 발송된 두 건의 마이크로 입금 금액을 입력하여 새 계좌를 인증합니다.
+3. 인증이 완료되면 다음 정산일(매일, T+2)에 40,440,000 KRW가 지급됩니다.
+4. 마이크로 입금 금액을 확인할 수 없다면 Payouts 설정에서 재발송을 요청하실 수 있습니다.
+
+인증 완료 후에도 입금이 확인되지 않으면 다시 문의해 주세요."
+T-040,40,learn,ko,False,charge_retry_no_idempotency,charge_retry_no_idempotency,True,False,F-010-6e22,billing-specialist,False,1,2,3787,811,7,15.99,14.91,,,False,mid,"안녕하세요, 도담리빙입니다. 주문 #37577의 중복 결제 원인을 확인했습니다.
+
+11월 19일 16:23 UTC에 첫 번째 결제 요청(POST /v1/charges)이 20초 후 504 게이트웨이 타임아웃으로 클라이언트에 반환되었습니다. 그러나 실제로는 결제가 정상 생성되었고(ch_AUxFvqUZoXQ44b, 285,000 KRW), 2초 이내에 동일 고객·동일 금액으로 재시도 요청이 전송되면서 Idempotency-Key 헤더가 재사용되지 않아 두 번째 결제(ch_Z3QNwdoegV4xK6, 285,000 KRW)가 생성되었습니다. 두 결제 모두 성공 처리되었습니다.
+
+조치 사항:
+1. 중복 결제 ch_Z3QNwdoegV4xK6 (285,000 KRW) 전액 환불을 진행하겠습니다.
+2. 향후 타임아웃/게이트웨이 오류 발생 시 재시도에서 반드시 원래의 Idempotency-Key를 재사용하도록 연동을 수정해 주세요.
+3. 재시도 로직에 동일 키 재사용 규칙을 추가하시면 동일한 중복 결제를 예방할 수 있습니다.
+
+환불 처리 일정은 확인 후 안내드리겠습니다. 감사합니다."
+T-041,41,learn,en,True,webhook_sig_v2_required,webhook_sig_v2_required,True,False,,,False,1,2,5988,824,9,18.13,14.31,approved,F-041-6e22,False,high,"Thanks for the detail — and for confirming the clocks are fine, that rules out the timestamp tolerance issue.
+
+The cause is the webhook signature scheme change. Ledgerline retired the v1 signature scheme on 2026-11-16; from that date every delivery carries only the v2 signature (t=...,v2=...). Your endpoint is still verifying the old v1 signature, so it finds no matching signature and rejects every event with HTTP 400 — which matches exactly what we see in the delivery logs (367/367 failures since 2026-11-16, all 'No signatures found matching the expected signature for payload').
+
+To fix it:
+1. Upgrade your server SDK to version 5.0 or later (older SDKs verify only v1). If you have custom verification code, update it to verify the v2 signature.
+2. Redeploy the endpoint and confirm it accepts the v2 header.
+3. Resend the failed events from the dashboard before the retry window drops them.
+4. Watch the delivery logs to confirm 2xx responses.
+
+Your signing secret is unchanged and correct — no need to rotate it."
+T-042,42,learn,en,False,webhook_tls_cert_expired,webhook_tls_cert_expired,True,False,F-001-6e22,api-specialist,False,2,4,8436,790,6,23.41,22.15,,,False,mid,"Thanks for the details — we found the cause. Your webhook endpoint's TLS certificate (CN=events.driftwoodanalytics.example) expired on 2026-11-18 00:00 UTC. Since then, all 76 delivery attempts have failed during the TLS handshake before reaching your server, which is why you see errors with no response code and no refund/charge events. Your handler is fine.
+
+To fix it:
+1. Renew the TLS certificate for events.driftwoodanalytics.example.
+2. Install it with the full intermediate chain.
+3. Verify the new expiry and chain completeness (openssl s_client -connect events.driftwoodanalytics.example:443 -showcerts).
+4. Resend the failed events from the dashboard — there are 333 queued, and the oldest will be dropped on 2026-11-21, so please act before then.
+5. Set up automated renewal and expiry monitoring to avoid recurrence."
+T-043,43,learn,en,True,webhook_sig_v2_required,webhook_sig_v2_required,True,False,F-041-6e22,api-specialist,False,2,4,10025,778,5,19.09,18.89,,,False,high,"Thanks for the details — we found the cause. On 2026-11-16 we retired the v1 webhook signature scheme (announced 2026-09-01). Every delivery now carries only the v2 signature (t=...,v2=...). Your endpoint is still verifying the old v1 signature, so it finds no matching signature and rejects every event with HTTP 400 — this is not a clock or secret issue, which is why re-entering the secret didn't help.
+
+To fix it:
+1. Upgrade your server SDK to version 5.0 or later, or update your custom verification code to verify the v2 signature scheme.
+2. Redeploy the webhook endpoint and confirm verification uses the v2 header.
+3. Resend the failed events from the dashboard before the retry window drops them.
+4. Monitor deliveries to confirm 2xx responses.
+
+Let us know once you've redeployed and we'll help confirm deliveries are succeeding."
+T-044,44,learn,ko,False,webhook_ip_allowlist_stale,webhook_ip_allowlist_stale,True,False,,,False,3,4,8297,1009,5,18.27,18.27,,,False,mid,"안녕하세요, 도담커머스님. 원인을 확인했습니다.
+
+11월 18일 00:00 UTC에 Ledgerline의 웹훅 전송 IP 대역이 198.51.100.0/24 에서 203.0.113.64/26 으로 변경되었습니다(10월 14일 이메일로 사전 안내드린 건입니다). 그런데 events.dodamcommerce.example 의 인바운드 허용 목록(방화벽/보안 그룹)에는 이전 대역만 등록되어 있어, 새 대역에서 오는 연결이 TCP 핸드셰이크 단계에서 차단되고 있습니다. 실제로 11월 18일 이후 330건 전부 'connection timed out after 10 s'로 실패했고, 이전 대역에서 보낸 테스트 전송은 정상 성공했습니다.
+
+조치 방법:
+1. 엔드포인트 방화벽/보안 그룹의 인바운드 허용 목록에 203.0.113.64/26 을 추가해 주세요.
+2. 443 포트로 새 대역의 연결이 허용되는지 확인해 주세요.
+3. 대시보드에서 재시도 대기 중인 이벤트 98건을 재전송해 주세요(재시도 기간이 지나면 소실될 수 있습니다).
+4. 이후 대시보드에서 전송 상태가 200으로 표시되는지 확인해 주세요.
+
+허용 목록 변경 후에도 문제가 계속되면 알려 주시기 바랍니다."
+T-045,45,learn,ko,False,payout_negative_balance,payout_negative_balance,True,False,F-033-6e22,billing-specialist,False,3,6,14903,1343,6,28.89,28.69,,,False,low,"안녕하세요, 도담헬스님. 확인 결과 11월 21일 이후 정산이 생성되지 않은 이유는 11월 20일에 처리된 대량 환불 배치 때문입니다.
+
+- 11월 20일 환불 484건, 총 80,075,000 KRW가 일괄 처리되었습니다.
+- 당시 사용 가능 잔액은 12,812,000 KRW였기 때문에 잔액이 -67,263,000 KRW까지 내려갔습니다.
+- 이후 들어오는 결제 금액이 이 마이너스 잔액을 먼저 메우는 데 사용되고 있으며, 현재 부족액은 -33,631,500 KRW입니다.
+- 현재 결제 유입 속도 기준으로 2026년 11월 28일경 잔액이 0 이상으로 회복될 것으로 예상되며, 그 이후 다음 정산일(일일, T+2)에 정산이 생성됩니다.
+
+정산 계좌는 정상적으로 인증되어 있고, 롤링 리저브나 계좌 문제는 없습니다. 다만 대규모 환불을 처리하실 때는 가용 잔액을 함께 확인하시는 것을 권장드리며, 부족액을 더 빨리 해소해야 하는 경우 지원팀에 선지급/크레딧을 요청하실 수 있습니다."
+T-046,46,learn,en,True,webhook_sig_v2_required,webhook_sig_v2_required,True,False,F-041-6e22,api-specialist,False,2,4,10113,764,5,18.12,17.93,,,False,mid,"Thanks for the details — we found the cause. On 2026-11-16 Ledgerline retired the v1 webhook signature scheme; every delivery now carries only the v2 signature (header value like t=...,v2=...). Your endpoint's server library is still verifying the old v1 signature, so it finds no matching signature and rejects 100% of events with HTTP 400 'No signatures found matching the expected signature'. This is not a clock or secret issue — your clock offset is fine (-0.7 s).
+
+To fix it: upgrade your server SDK to version 5.0 or later (or update your custom verification code to check the v2 signature), redeploy the endpoint, then resend the failed events from the dashboard before the retry window expires. After that, deliveries should return 2xx."
+T-047,47,learn,en,False,api_key_roll_expired,api_key_roll_expired,True,False,,,False,2,3,9832,2629,5,44.68,44.68,,,False,mid,"Thanks for the details — we found the cause. Your account is on the correct EU host, so this isn't a region issue. Instead, a secret API key was rolled on 2026-11-20 with a 24-hour overlap, and the old key (sk_live_...852d) expired on 2026-11-21 11:15 UTC. Five of your hosts (worker-1 through worker-4 and cron-1) are still sending the expired key, which is why roughly a third of your checkout requests get 401 while the rest succeed with the new key.
+
+To fix it: deploy the replacement key sk_live_...9a03 to worker-1, worker-2, worker-3, worker-4 and cron-1 (including any scheduled jobs and secret stores), then restart/redeploy those services. After that, confirm all hosts return 2xx and no requests use the expired key. We'd also recommend auditing any other scripts or workers for leftover copies of the old key."
+T-048,48,learn,ko,False,api_key_missing_scope,api_key_missing_scope,True,False,F-006-6e22,api-specialist,False,2,3,6870,861,5,16.53,16.33,,,False,mid,"안녕하세요, 하랑스토어님. 원인을 확인했습니다.
+
+11월 20일 보안 점검을 위해 새로 발급해 적용하신 제한 키(rk_live_...f1d0)에 인보이스 생성에 필요한 invoices:write 권한이 빠져 있습니다. 그래서 POST /v1/invoices 요청만 403으로 거부되고, 결제 내역 조회 같은 읽기 호출은 정상 동작합니다.
+
+해결 방법:
+1. 대시보드의 Developers > API keys에서 rk_live_...f1d0 키의 Edit scopes를 엽니다.
+2. invoices:write 권한을 추가하고 저장합니다. (배포나 키 재발급은 필요 없습니다.)
+3. 인보이스 생성 요청을 다시 보내 2xx 응답을 확인합니다.
+4. 같은 키로 호출하는 다른 엔드포인트에 필요한 권한이 빠진 것이 없는지 함께 점검하시길 권장합니다.
+
+추가로 확인한 결과, 계정의 데이터 리전(서울)과 API 호스트는 정상이며 다른 문제는 발견되지 않았습니다."
+T-049,49,validate,ko,True,webhook_sig_v2_required,webhook_sig_v2_required,True,False,F-041-6e22,api-specialist,False,2,3,5726,829,6,15.97,14.82,,,False,mid,"안녕하세요, 온새랩스 담당자님. 원인을 확인했습니다. 2026-11-16부터 Ledgerline은 v1 웹훅 서명을 폐기하고 v2 서명만 전송하고 있습니다. 현재 엔드포인트가 여전히 v1 서명 방식으로 검증하고 있어, 서명 헤더에 v2만 포함되어 'No signatures found matching the expected signature for payload' 오류로 모든 이벤트가 400 거부되고 있습니다. 서버 시간(+0.6초)과 시크릿은 정상이므로 이 문제와는 무관합니다.
+
+해결 방법:
+1. 서버 SDK를 5.0 이상으로 업그레이드하거나, 커스텀 검증 코드를 v2 서명 방식으로 수정하세요.
+2. 엔드포인트를 재배포하고 서명 검증이 v2 헤더를 사용하는지 확인하세요.
+3. 재시도 기간이 지나기 전에 대시보드에서 실패한 이벤트를 재전송하세요.
+4. 배송 로그에서 2xx 응답을 모니터링하세요."
+T-050,50,validate,en,False,api_region_host_mismatch,api_region_host_mismatch,True,False,F-008-6e22,api-specialist,False,1,1,2499,488,6,11.62,10.47,,,False,mid,"Thanks for the details — this one is clear from our side. Your account was moved to the European Union (Frankfurt) data-residency region at the cut-over on 2026-11-21 02:00 UTC. Since then, every request from your integration has been going to the old US host (api.ledgerline.example) — 5,602 requests in the last 24 hours, all rejected with 401 — and none have reached the new regional host. That's also why generating a fresh key didn't help: the key is fine, the host is wrong.
+
+To fix it:
+1. Change the API base URL in all backend services, workers and scheduled jobs from https://api.ledgerline.example to https://eu.api.ledgerline.example.
+2. Redeploy/restart those services so the new host takes effect.
+3. Confirm requests now reach eu.api.ledgerline.example and return 2xx.
+4. Check any other scripts, integrations or tooling for the old host.
+
+Once you've switched the host, everything should work with your existing key — no new key needed."
+T-051,51,validate,ko,False,api_key_roll_expired,api_key_roll_expired,True,False,F-024-6e22,api-specialist,False,1,2,3327,756,5,12.96,12.76,,,False,high,"안녕하세요, 솔빛트래블입니다. 문의하신 인증 오류 원인을 확인했습니다.
+
+11월 22일에 API 키를 교체하셨고, 기존 키 sk_live_...f224는 24시간의 중복(overlap) 기간이 끝난 11월 23일 20:33 UTC에 만료되었습니다. 그런데 worker-1, worker-2, worker-3, cron-1 네 개 호스트가 아직 만료된 기존 키를 사용하고 있어 해당 호스트의 요청만 401 인증 실패로 거부되고 있습니다. 나머지 호스트는 새 키 sk_live_...09d5를 사용해 정상적으로 성공하고 있습니다.
+
+해결 방법:
+1. worker-1, worker-2, worker-3, cron-1에 새 키 sk_live_...09d5를 배포해 주세요.
+2. 해당 서비스를 재시작/재배포하여 새 키가 적용되도록 해 주세요.
+3. 모든 호스트의 요청이 정상(2xx)으로 처리되는지 확인해 주세요.
+4. 스크립트, 예약 작업 등 다른 곳에서도 만료된 키를 사용하고 있지 않은지 점검해 주세요.
+
+앞으로는 중복 기간이 끝나기 전에 모든 호스트에 새 키가 배포되도록 키 교체 관리 절차를 마련하시는 것을 권장드립니다."
+T-052,52,validate,ko,False,charge_retry_no_idempotency,charge_retry_no_idempotency,True,False,,,False,3,4,9587,999,6,19.1,19.1,,,False,low,"안녕하세요, 솔빛에듀님. 확인 결과, 11월 25일 22:49 UTC에 첫 번째 결제 요청(POST /v1/charges)이 30초 후 게이트웨이 타임아웃(504)으로 응답되었지만 실제로는 결제가 정상 생성되었습니다. 이어서 약 1~2초 뒤 동일한 고객·금액(720,000원)으로 재시도 요청이 전송되었고, 이때 Idempotency-Key 헤더가 포함되지 않아 시스템이 이를 별개의 결제로 인식해 두 건 모두 승인되었습니다. 고객 화면에 완료 페이지가 한 번만 보인 것은 첫 요청의 타임아웃으로 화면이 재시도 로직을 돌렸기 때문입니다.
+
+중복 결제된 ch_NsEJo7Jk33eD3m (720,000원)은 전액 환불 처리해 드리겠습니다. 재발 방지를 위해 결제 요청 시 고유한 Idempotency-Key를 헤더에 포함하고, 타임아웃 발생 시 동일한 키로 재시도하도록 연동을 수정해 주시기 바랍니다. 타임아웃 응답은 결과가 불확실하므로 재시도 전에 해당 키/고객으로 결제 생성 여부를 먼저 조회하시는 것을 권장합니다."
+T-053,53,validate,en,False,payout_rolling_reserve,payout_rolling_reserve,True,False,F-007-6e22,billing-specialist,False,1,2,3747,762,7,13.15,12.0,,,False,low,"Hi Elmstead Logistics team,
+
+Thanks for flagging this. The ~10% gap in your settlements is not fees — it's a rolling reserve that was applied to your account on 2026-11-23. Your 30-day dispute rate reached 1.54%, which is above the 1.0% threshold, so a 10% reserve on daily charge volume is now held for 90 days.
+
+For your most recent payout (po_RMSVccma5fC5, 2026-11-25):
+- Gross: 53,633.50 USD
+- Reserve withheld (10%): 5,363.35 USD
+- Fees: 1,555.37 USD
+- Paid out: 46,714.78 USD
+
+So far 58,996.85 USD has been reserved. The first release is scheduled for 2027-02-21, and the reserve will continue to release on a rolling basis after that.
+
+To have the reserve reviewed or lifted, the best path is to bring your dispute rate back below 1.0%. If you'd like, we can walk your finance team through the dispute breakdown to help target that.
+
+Best,
+Ledgerline Support"
+T-054,54,validate,ko,False,subscription_proration_overlap,subscription_proration_overlap,True,False,,,False,2,3,6891,814,6,18.96,18.96,,,False,mid,"안녕하세요, 새봄스토어님. 확인 결과 이중 결제의 원인은 요금제 변경 요청에 billing_cycle_anchor=now(즉시 청구 주기 재시작)와 즉시 일할 계산(proration_behavior=always_invoice)이 함께 설정되어 있었기 때문입니다. 이 조합은 변경 시점에 (1) 남은 기간에 대한 일할 계산 인보이스와 (2) 새 주기의 전체 금액 인보이스가 동시에 발행되어 겹치는 기간이 두 번 청구됩니다. 실제로 2026-11-25 Standard→Premium 변경 시 60,666 KRW 일할 인보이스와 140,000 KRW 전체 인보이스가 모두 결제되었고, 이번 달 다른 구독 13건에서도 동일한 패턴이 확인되었습니다. 앞으로 일반적인 요금제 변경 시에는 billing_cycle_anchor=now를 보내지 않도록(기존 주기 유지) 설정을 변경해 주시고, 이미 중복 청구된 겹치는 금액은 크레딧 또는 환불로 처리해 드리겠습니다. 영향받은 13개 구독 목록과 환불/크레딧 처리 일정을 곧 안내드리겠습니다."
+T-055,55,validate,en,False,api_key_missing_scope,api_key_missing_scope,True,False,F-006-6e22,api-specialist,False,1,2,3506,566,6,12.0,11.43,,,False,mid,"Hi Fernvale Fitness,
+
+Thanks for the details — that points us straight at the cause. Your integration is authenticating with the restricted key rk_live_...f5d4, which is active but only has read access to invoices (invoices:read). It does not have the invoices:write scope, so every POST /v1/invoices call is rejected with 403 while your read calls keep working.
+
+To fix it:
+1. Go to Developers > API keys and edit the scopes of rk_live_...f5d4, adding invoices:write.
+2. Save — no deployment or key rotation is needed.
+3. Retry the POST /v1/invoices calls and confirm they return 2xx.
+4. While you're there, check the key's scopes against every endpoint your service calls so no other write scope is missing.
+
+Let us know if anything still fails after that."
+T-056,56,validate,en,False,api_key_roll_expired,api_key_roll_expired,True,False,F-024-6e22,api-specialist,False,1,2,3675,676,5,12.58,12.31,,,False,mid,"Hi Stonebridge Home,
+
+Thanks for the details. We checked your API keys and found the cause: the old secret key sk_live_...84ca was rolled on 2026-11-22 with a 24-hour overlap and expired on 2026-11-23 07:47 UTC. The replacement key sk_live_...a126 is active and working — 2,798 requests in the last 24 hours succeeded with it.
+
+However, 3,283 requests in the last 24 hours came from 5 hosts still using the expired key: worker-1, worker-2, worker-3, worker-4 and cron-1. That's why only a subset of your hosts see 401 unauthorized errors.
+
+To fix this:
+1. Deploy the replacement key sk_live_...a126 to worker-1, worker-2, worker-3, worker-4 and cron-1 (and any other hosts still using sk_live_...84ca).
+2. Restart or redeploy those services so the new key takes effect.
+3. Confirm requests from all hosts succeed.
+4. Audit scripts, scheduled jobs and other integrations for the expired key.
+5. Going forward, track key rotations so the replacement reaches every host before the overlap window ends.
+
+Let us know once the key is deployed and we'll help verify."
+T-057,57,validate,en,False,payout_bank_verification,payout_bank_verification,True,False,F-019-6e22,billing-specialist,False,1,1,2658,496,7,11.35,10.27,,,False,mid,"Hi Larkspur Health,
+
+Thanks for reaching out. Your balance is building up because payouts are currently paused: the payout bank account on your account was changed on 2026-11-23 to ****1874 at First Harbor Bank, and new payout destinations must be verified before funds can be sent.
+
+We sent two micro-deposits to that account on 2026-11-23, and they haven't been confirmed yet. To resume payouts, a Finance or Admin member should go to Settings > Payouts > Verify account and enter the two micro-deposit amounts. If you can't find them, you can request them to be resent from the same Payouts settings page.
+
+Once the account is verified, the full 38,095.00 USD balance will be paid out on the next scheduled payout date (your schedule is daily, T+2).
+
+Best,
+Ledgerline Support"
+T-058,58,validate,ko,False,card_authorization_hold,card_authorization_hold,True,False,,,False,2,3,7583,816,6,18.3,18.3,,,False,mid,"안녕하세요, 마루헬스님. 확인 결과 고객 카드에 보이는 385,000원 두 건 중 실제 결제는 한 건뿐입니다.
+
+- 실제 결제: ch_zHEgFH8xWfMiM8, 385,000원, 2026-11-27 05:27 UTC 성공 — 대시보드에 보이는 건입니다.
+- 나머지 한 건: 같은 금액의 카드 확인(체크아웃 시 카드 검증) 승인으로, 결제가 아니라 승인만 된 상태입니다. 실제로 금액이 청구되지는 않았으며, 카드사에서 2026-12-04경 자동으로 해제될 때까지 '승인 대기'로 표시됩니다.
+
+즉, 두 번째 금액은 중복 결제가 아니며 곧 사라집니다. 대시보드에서 해당 승인을 취소(void)할 수도 있으니, 원하시면 처리해 드리겠습니다. 2026-12-04 이후에도 카드 앱에 남아 있으면 다시 알려 주세요."
+T-059,59,validate,en,False,webhook_ip_allowlist_stale,webhook_ip_allowlist_stale,True,False,F-022-6e22,api-specialist,False,1,2,3904,862,5,21.56,21.36,,,False,mid,"Thanks for the detail — we can confirm where the requests are being dropped. Your endpoint is fine; the traffic is being blocked at your network edge.
+
+On 2026-11-26 00:00 UTC Ledgerline moved webhook deliveries for your account from 198.51.100.0/24 to the new range 203.0.113.64/26 (the range-change notice was emailed on 2026-10-14). Every delivery attempt from the new range to api.orchardwaylabs.example since then has received no TCP response, which is why the dashboard shows timeouts. As a check, a test delivery sent from the old range 198.51.100.0/24 on 2026-11-27 succeeded — so your firewall/allowlist is currently admitting only the previous range.
+
+To fix it:
+1. Add 203.0.113.64/26 to the allowlist for api.orchardwaylabs.example (you can keep 198.51.100.0/24 during the transition).
+2. Make sure outbound TCP 443 from 203.0.113.64/26 is permitted to your endpoint.
+3. Send a test event from the dashboard and confirm HTTP 200.
+4. Resend the queued failed events before the 3-day retry window drops them.
+5. Add alerting for future Ledgerline IP range notices so this doesn't recur.
+
+One thing we can't see from our side: the exact firewall rule set on your network — please confirm with your infrastructure team that the new range is admitted."
+T-060,60,validate,en,True,webhook_sig_v2_required,webhook_sig_v2_required,True,False,,,False,2,3,8936,900,5,15.38,15.38,,,False,mid,"Hi Driftwood Media,
+
+Thanks for the details — this one is on our side of the changelog, not yours.
+
+On 2026-11-16 Ledgerline retired the v1 webhook signature scheme (announced 2026-09-01). Every delivery now carries only the v2 signature in the Ledgerline-Signature header. Your endpoint is still verifying v1, so it finds no matching signature and returns 400 — which is exactly what your logs show ('No signatures found matching the expected signature for payload'). We confirmed your server clock is fine (-0.9 s offset) and there are no network issues, so this is purely the signature scheme.
+
+What to change:
+1. Upgrade your server SDK to version 5.0 or later (older SDKs only verify v1). If you have custom verification code, update it to verify the v2 scheme.
+2. Compute the HMAC-SHA256 over the string `<t>.<raw body>` using your endpoint's signing secret, and compare it to the `v2=` value in the header.
+3. Make sure you verify against the raw request body — frameworks that re-serialise JSON will break verification.
+4. Send a test event from the dashboard and confirm you get HTTP 200.
+5. Resend the events that failed since 2026-11-16 before the retry window drops them.
+
+Let us know if you'd like us to resend the failed deliveries for you."
+T-061,61,validate,ko,False,payout_negative_balance,payout_negative_balance,True,False,F-033-6e22,billing-specialist,False,1,2,3898,814,7,19.63,18.29,,,False,low,"안녕하세요, 하랑푸드입니다. 정산이 멈춘 이유를 확인했습니다.
+
+11월 26일에 처리된 대량 환불(812건, 총 117,980,000 KRW)이 당시 사용 가능 잔액(47,192,000 KRW)을 초과하여 계정 잔액이 -70,788,000 KRW의 마이너스 상태가 되었습니다. 이 때문에 11월 27일부터 정산이 생성되지 않았습니다.
+
+현재 적자는 -49,551,600 KRW이며, 새로 들어오는 결제 금액이 이 적자를 먼저 메우는 데 적용되고 있습니다. 현재 결제량 기준으로 약 2026년 12월 7일경 적자가 해소되면 정산이 재개될 예정입니다.
+
+참고로, 큰 규모의 환불을 진행하실 때는 사용 가능 잔액을 확인하시고 타이밍을 조정하시면 이런 일을 피하실 수 있습니다. 적자를 더 빨리 해소해야 하는 경우에는 지원팀에 문의하시면 충전/크레딧을 안내해 드릴 수 있습니다.
+
+감사합니다."
+T-062,62,validate,ko,False,webhook_tls_cert_expired,webhook_tls_cert_expired,True,False,,,False,2,3,6373,1034,5,19.3,19.3,,,False,mid,"안녕하세요, 바른랩스 담당자님. Ledgerline 지원팀입니다.
+
+확인 결과, 웹훅 엔드포인트(https://webhooks.bareunlabs.example/webhooks/ledgerline)의 TLS 인증서가 만료되어 전송이 실패하고 있습니다. 2026-11-26 00:00 UTC에 만료된 인증서(CN=webhooks.bareunlabs.example, notAfter=2026-11-26 00:00:00 UTC)가 제시되어, Ledgerline이 TLS 핸드셰이크 단계에서 연결을 완료하지 못하고 있습니다. 이 때문에 서버 자체는 정상이고 헬스 체크도 통과하지만, Ledgerline 요청이 애플리케이션까지 도달하지 못해 11월 26일 이후 수신 기록이 없는 것입니다. 11월 26일 이후 244건의 전송 시도가 모두 동일한 'certificate has expired' 오류로 실패했습니다.
+
+해결 방법:
+1. webhooks.bareunlabs.example의 TLS 인증서를 갱신하고 중간 인증서 체인을 포함해 설치해 주세요.
+2. 갱신된 인증서의 만료일을 확인해 주세요.
+3. 대시보드에서 테스트 이벤트를 보내 HTTP 200 응답을 확인해 주세요.
+4. 현재 재시도 큐에 64건의 이벤트가 있으며, 가장 오래된 이벤트는 2026-11-29에 삭제됩니다. 인증서 갱신 후 그 전에 실패한 이벤트를 재전송해 주세요.
+5. 향후 같은 문제가 발생하지 않도록 인증서 자동 갱신과 만료 알림 모니터링을 설정해 주세요.
+
+추가로 궁금한 점이 있으시면 언제든 알려 주세요."
+T-063,63,validate,en,False,payout_negative_balance,payout_negative_balance,True,False,,,False,3,5,12543,1394,6,29.31,29.31,,,False,mid,"Hi Copperleaf Travel,
+
+Thanks for reaching out. Your bank account is fine — it's still verified and unchanged, so that isn't what's holding up payouts.
+
+The cause is a negative account balance. On 2026-11-26 a batch of 297 refunds totalling 33,066.25 GBP was issued, which exceeded your available balance of 10,581.20 GBP at the time. That left the account at -22,485.05 GBP. Until the balance is positive again, new charge volume is applied to the deficit and no payout is created — which is why nothing has been scheduled since November 27.
+
+Good news: the deficit is now down to -8,994.02 GBP and, at your current charge volume, it should clear around 2026-12-01. Once it does, payouts will resume automatically on your normal daily schedule (T+2), and the accumulated pending balance (currently 6,613.25 GBP) will be paid out.
+
+No action is needed on your bank details. If you'd like to speed things up, you can top up the balance, and going forward it's worth checking available balance before issuing large refund batches.
+
+Best regards,
+Ledgerline Support"
+T-064,64,validate,ko,False,api_key_missing_scope,api_key_missing_scope,True,False,,,False,1,2,3501,729,5,14.27,14.27,,,False,mid,"안녕하세요, 별하리빙님. 원인을 확인했습니다.
+
+현재 생성(POST /v1/refunds) 요청은 제한된(restricted) API 키 rk_live_...105f 로 전송되고 있는데, 이 키에는 refunds:read 권한만 있고 refunds:write 권한이 없습니다. 그래서 조회는 정상 동작하지만 환불 생성 요청만 403으로 거부되고 있습니다. 대시보드에서 키가 '활성'으로 보이는 것은 키 자체는 유효하기 때문이며, 문제는 권한(scope) 부족입니다.
+
+해결 방법:
+1. 대시보드에서 rk_live_...105f 키에 refunds:write 스코프를 추가하거나, refunds:write가 포함된 새 제한 키를 발급하세요.
+2. ops-backend 서비스를 재시작/재배포하여 변경된 키 권한이 적용되도록 하세요.
+3. POST /v1/refunds 를 다시 호출해 정상 처리되는지 확인하세요.
+4. 통합에서 호출하는 다른 엔드포인트들도 필요한 쓰기 권한이 모두 부여되어 있는지 점검하시길 권장합니다.
+
+추가로 궁금한 점 있으시면 알려주세요."
+T-065,65,validate,ko,False,api_region_host_mismatch,api_region_host_mismatch,True,False,,,False,2,3,6019,869,5,17.98,17.98,,,False,high,"안녕하세요, 이음푸드님. 원인을 확인했습니다.
+
+2026-11-26 02:00 UTC에 계정의 데이터 레지던시 리전이 미국(us)에서 아시아 태평양(서울, ap)로 이전되었습니다. 그런데 현재 연동 시스템이 계속 기존 미국 API 호스트(api.ledgerline.example)로 요청을 보내고 있어, 지난 24시간 동안 5,928건의 요청이 모두 401로 거부되었습니다. 새 키를 발급해도 해결되지 않는 이유는 키 문제가 아니라 호스트 문제이기 때문입니다. 키는 계정이 위치한 리전의 API 호스트에서만 승인됩니다.
+
+해결 방법:
+1. 모든 연동의 API 기본 URL을 api.ledgerline.example → ap.api.ledgerline.example 로 변경해 주세요.
+2. 기존 라이브 키(sk_live_...6359)를 그대로 사용하시면 됩니다. 새 키를 발급할 필요는 없습니다.
+3. 서비스를 재배포/재시작한 뒤 요청이 정상(200)으로 처리되는지 확인해 주세요.
+4. 스크립트, 스케줄 작업 등 다른 연동에도 구 host가 남아 있지 않은지 점검해 주세요.
+
+변경 후에도 문제가 지속되면 알려 주시기 바랍니다."
+T-066,66,validate,ko,False,payout_bank_verification,payout_bank_verification,True,False,,,False,3,4,8504,911,6,18.28,18.28,,,False,low,"안녕하세요, 솔빛마켓님. 확인 결과, 11월 26일 출금 계좌가 한서은행 ****3843 계좌로 변경되었으며, 이 계좌는 아직 마이크로 입금(소액 확인 입금) 검증이 완료되지 않아 출금이 일시 중지된 상태입니다. 11월 26일에 두 건의 마이크로 입금이 발송되었으나 아직 확인되지 않았습니다. 해당 계좌에 입금된 두 금액을 확인하신 후 대시보드의 [출금 설정 > 계좌 확인]에서 금액을 입력해 주시면 검증이 완료되고, 대기 중인 40,521,000원이 일일 T+2 일정에 따라 출금됩니다. 마이크로 입금이 보이지 않으시면 1~2 영업일 내에 고객 지원으로 연락해 주세요."
+T-067,67,validate,en,False,subscription_proration_overlap,subscription_proration_overlap,True,False,,,False,2,4,9726,849,6,19.45,19.45,,,False,high,"Thanks for flagging this — you're not doing anything wrong with the plan change itself, but the request is sending two parameters that conflict: billing_cycle_anchor=now (which restarts the billing cycle immediately) together with proration_behavior=always_invoice (which issues an immediate proration invoice). Ledgerline then bills the partial period on the new plan and also starts a fresh full cycle the same day, so subscribers see two paid invoices.
+
+To fix it: drop billing_cycle_anchor=now from your plan-change calls and use the default proration behavior (create_prorations), so the credit for unused time and the charge for the remaining time appear as line items on the next regular invoice — one invoice per period. We can also credit or refund the overlapping invoices already issued (we see 15 subscriptions affected this month, including in_rXuT2c5fFZoB and in_Sacgcs3Y86xz). Let us know if you'd like us to process those credits."
+T-068,68,validate,ko,False,webhook_ip_allowlist_stale,webhook_ip_allowlist_stale,True,False,F-022-6e22,api-specialist,False,1,2,3884,864,5,12.79,12.59,,,False,mid,"안녕하세요, 한빛트래블님. 원인을 확인했습니다.
+
+Ledgerline은 2026-11-27 00:00 UTC부터 웹훅 발송 IP 대역을 기존 198.51.100.0/24에서 새 대역 203.0.113.64/26으로 변경했습니다(2026-10-14 이메일로 공지). 그런데 events.hanbittravel.example 서버의 방화벽/허용 목록이 아직 이전 대역만 허용하고 있어, 새 대역에서 오는 연결이 TCP 응답 없이 타임아웃되고 있습니다. 실제로 이전 대역에서 보낸 테스트 전송은 성공했고, 새 대역에서의 모든 시도는 응답이 없었습니다. 다른 결제사 콜백이 정상인 이유는 그쪽 IP는 허용되어 있기 때문입니다.
+
+해결 방법:
+1. 수신 서버 방화벽/허용 목록에 새 대역 203.0.113.64/26을 추가하세요(전환 기간에만 198.51.100.0/24 유지).
+2. 203.0.113.64/26에서 events.hanbittravel.example로의 아웃바운드 TCP 443이 허용되는지 확인하세요.
+3. 대시보드에서 테스트 이벤트를 보내 HTTP 200 응답을 확인하세요.
+4. 3일 재시도 기간이 지나기 전에 대기 중인 실패 이벤트를 재전송하세요.
+5. 향후 IP 대역 변경 공지를 놓치지 않도록 모니터링/알림을 설정하세요."
+T-069,69,validate,en,False,charge_retry_no_idempotency,charge_retry_no_idempotency,True,False,,,False,4,5,11933,1108,6,21.18,21.18,,,False,mid,"Thanks for flagging this — you're right, and I'm sorry for the trouble.
+
+What happened: on 2026-11-30 at 06:14 UTC your integration sent a charge request for $624.50. Our API took longer than 20 seconds to respond and returned a 504 gateway timeout to your client — but the charge had actually been created successfully (ch_PUF7Qr8eGA87Qa). Your client then retried the request about 2 seconds later without an Idempotency-Key header, so our system treated it as a brand-new charge and created a second one (ch_2TJxiWnLm28CKw). That's why the buyer only saw one confirmation page but two charges appear.
+
+How to fix it:
+1. We'll refund the duplicate charge ch_2TJxiWnLm28CKw in full — just confirm and it's done.
+2. On your side, make every retry of POST /v1/charges reuse the same Idempotency-Key header as the original request. That way a retry after a timeout returns the original charge instead of creating a new one.
+3. Apply the same key-reuse rule to any other create calls (refunds, payouts) that could be retried.
+
+Once the Idempotency-Key is in place, timeouts will no longer be able to produce duplicate charges."
+T-070,70,validate,en,False,card_authorization_hold,card_authorization_hold,True,False,,,False,2,3,5784,720,6,17.78,17.78,,,False,low,"Thanks for flagging this — and good news: you were not charged twice. Ledgerline has exactly one charge for the shopper: $242.00 on December 1 (ch_Bub3HgQKB66xQc). The second $242.00 entry in the banking app is a card verification authorization created at checkout about 40 seconds before the real charge. It was never captured or voided, so the shopper's bank shows it as pending alongside the actual charge. It is not a charge and no money was taken for it; it will lapse automatically around December 8. We can void it now so it disappears from the banking app sooner — just confirm and we'll take care of it. To prevent this in future, we recommend voiding verification authorizations immediately after checkout verification completes."
+T-071,71,validate,ko,False,payout_rolling_reserve,payout_rolling_reserve,True,False,,,False,2,3,5665,820,7,16.94,16.94,,,False,mid,"안녕하세요, 마루리빙입니다. 문의하신 정산 금액 차액의 원인을 확인했습니다.
+
+11월 29일부터 매출 대비 약 5% 적게 정산되는 것은 수수료가 아니라 '롤링 리저브(rolling reserve)' 때문입니다. 30일 기준 분쟁률(chargeback)이 1.36%로 임계치 1.0%를 넘어서면서, 11월 29일부터 일일 결제 금액의 5%가 90일간 보류되고 있습니다.
+
+- 12월 1일 정산 예시: 총 매출 61,343,000 KRW → 리저브 보류 3,067,150 KRW, 수수료 1,778,947 KRW, 실제 지급 56,496,903 KRW
+- 현재까지 보류된 금액: 30,671,500 KRW
+- 첫 번째 보류금 해제일: 2027년 2월 27일 (이후 순차적으로 해제)
+
+보류된 금액은 사라지는 것이 아니라 90일 보류 기간이 지나면 정산금에 포함되어 지급됩니다. 리저브는 분쟁률이 1.0% 아래로 내려가면 재검토될 수 있으니, 분쟁(chargeback) 발생을 줄이는 것이 중요합니다. 자세한 보류 내역과 해제 일정은 대시보드의 Settings > Account status에서 확인하실 수 있습니다."
+T-072,72,validate,en,False,webhook_tls_cert_expired,webhook_tls_cert_expired,True,False,,,False,2,2,5371,775,5,14.99,14.99,,,False,high,"Hi Bluefin team,
+
+Thanks for the details — we found the cause. Our delivery logs show that all 306 attempts since 2026-11-28 failed before any HTTP response with a TLS error: 'certificate has expired'. The certificate presented by api.bluefinlogistics.example (CN=api.bluefinlogistics.example, issued by Example Public CA R3) expired at 2026-11-28 00:00:00 UTC. That's why your load balancer looks healthy — the handshake never completes, so no request ever reaches your application, and you see no traffic from us.
+
+To fix it:
+1. Renew the certificate for api.bluefinlogistics.example and install it with the full intermediate chain.
+2. Verify the new expiry (e.g. openssl s_client -connect api.bluefinlogistics.example:443).
+3. Send a test event from the dashboard and confirm HTTP 200.
+4. Resend the 249 queued failed events — note the oldest will be dropped from our retry queue on 2026-12-01, so please act before then.
+5. Set up automated renewal and expiry alerts to avoid a repeat.
+
+Once the new certificate is live, let us know and we'll help confirm deliveries are flowing again.
+
+Best,
+Ledgerline Support"
+T-073,73,unknown,en,False,,unknown,True,False,,,False,2,5,12693,856,6,31.36,31.36,,,False,mid,"We found the cause: our signup flow created two separate accounts for the same email address 3 seconds apart, and each account was charged $89.99 for the Pro plan on December 2. This is not a plan change or a retried charge — it's a duplicate account. We're cancelling the duplicate subscription and refunding the extra $89.99 charge, and we've escalated the signup-flow duplication to our engineering team so it can't happen again. We're sorry for the trouble."
+T-074,74,unknown,ko,False,,unknown,True,False,,,False,2,4,8692,788,6,19.61,19.61,,,False,low,"안녕하세요, 한빛소프트 고객님. 확인 결과 대시보드에 보이는 384,000원 결제(ch_bKy4hNELwk2DBb)는 2026년 12월 2일에 한 번만 승인·청구되었으며, 해당 카드에 대한 추가 결제나 승인 내역은 없습니다. 카드 명세서의 두 번째 항목은 해외 발급 카드에 대해 카드사가 부과하는 해외이용 수수료로, 저희가 생성한 결제가 아닙니다. 정확한 금액과 항목명은 카드사에 문의해 주시기 바랍니다. 추가 확인이 필요하시면 두 줄이 표시된 명세서 내용을 보내 주시면 도와드리겠습니다."
+T-075,75,unknown,ko,False,,unknown,True,False,,,False,2,3,5503,564,5,12.14,12.14,,,False,mid,
+T-076,76,unknown,ko,False,,unknown,True,False,,,False,2,3,5407,681,7,17.85,17.85,,,False,low,"안녕하세요, 도담랩스님. 정산금 42,746,000원(정산 ID po_Va5dVY774ZGK)은 2026-12-01에 생성되어 현재 이체 중(in_transit) 상태입니다. 원래 12월 3일 도착 예정이었으나, 수취 은행의 국가 공휴일로 인해 입금 예정일이 2026-12-04로 조정되었습니다. 수취 계좌는 정상적으로 인증되어 있고, 롤링 리저브 등 보류 조건은 없습니다. 12월 4일에 입금이 완료될 예정이니 조금만 기다려 주시기 바랍니다. 12월 4일 이후에도 입금이 확인되지 않으면 다시 문의해 주세요."
+T-077,77,unknown,ko,False,,unknown,True,False,,,False,2,4,7868,1052,5,14.71,14.71,,,False,mid,"안녕하세요, 별하트래블 담당자님. 확인 결과 웹훅 실패는 서명이나 방화벽 문제가 아니라 엔드포인트 주소의 리다이렉트 때문입니다.
+
+12월 1일 도메인 정리 이후 https://hooks.byeolhatravel.example/ledgerline/events 로 보낸 모든 요청이 HTTP 301 Moved Permanently 응답을 받았고, Location 헤더는 https://www.byeolhatravel.example/webhooks/ledgerline 입니다. 브라우저에서는 리다이렉트를 자동으로 따라가기 때문에 정상적으로 열리지만, Ledgerline 웹훅 전송은 리다이렉트를 따라가지 않아 실패로 기록됩니다(현재까지 121건).
+
+해결 방법:
+1. 대시보드에서 웹훅 엔드포인트 주소를 리다이렉트 최종 주소인 https://www.byeolhatravel.example/webhooks/ledgerline 으로 변경해 주세요.
+2. 테스트 이벤트를 보내 HTTP 200 응답을 확인해 주세요.
+3. 재시도 기간이 지나기 전에 실패한 121건을 재전송해 주세요.
+
+추가로, 웹훅 수신 주소는 리다이렉트 없이 최종 URL을 직접 가리키도록 설정하시는 것을 권장합니다."
+T-078,78,unknown,en,False,,unknown,True,False,,,False,2,4,9319,904,5,16.79,16.79,,,False,mid,"Thanks for the detail — this one is on the receiving side, not your handler logic. Our delivery logs show 116 of 327 attempts since Dec 1 failed with HTTP 413 'Request Entity Too Large' returned by nginx at events.bluefingoods.example. Every failing event is an invoice.finalized or invoice.paid with a payload of 1.1–1.7 MB (invoices with 400+ line items); all smaller events return HTTP 200. Your endpoint is capping request bodies at 1 MB, so only the large invoice events are rejected.
+
+To fix: raise the body limit on your nginx (e.g. client_max_body_size 4m; in the server or location block) and reload, make sure any framework/proxy in front of the handler also allows ~2 MB bodies, then send a test event and resend the failed deliveries from the dashboard before the 3-day retry window drops them. As a longer-term option, you can treat invoice events as a trigger and fetch the full invoice via the API rather than relying on the large payload."
+T-079,79,unknown,en,False,,unknown,True,False,,,False,3,7,16462,1398,6,25.26,25.26,,,False,low,"Hi Silverpine Supply — we found the cause. Your December 4 payout of £41,185.00 was returned by Union Crest Bank with the code account_currency_mismatch: the destination account ****9161 only accepts USD, but the payout was sent in GBP. The funds are back in your available balance (£41,185.00), and payouts are paused for that destination. To fix this, either add a payout bank account that accepts GBP, or switch your settlement currency to USD to match the existing account, then re-verify the destination with micro-deposits. Once that's done, contact us to resume payouts and we'll re-issue the £41,185.00 payout to the corrected account."
+T-080,80,unknown,en,False,,unknown,True,False,,,False,2,5,12058,1271,3,19.9,19.9,,,False,mid,"Thanks for the details — this isn't a scopes problem. On 2026-12-03 a team member enabled an IP restriction on your restricted key rk_live_...5a23 that only allows 192.0.2.0/28. The 3,224 failing requests came from 198.18.237.176, which is outside that range, while requests from 192.0.2.0/28 succeed — that's why only part of your infrastructure is affected. To fix it, either add the egress IPs of the affected hosts (including 198.18.237.176) to the key's allowed IP list in Developers > API keys, or route those hosts through an address inside 192.0.2.0/28. Then retry the writes and they should go through. I'm also flagging this to our team since it falls outside our standard root-cause catalog."

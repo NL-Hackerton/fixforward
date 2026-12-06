@@ -1,0 +1,49 @@
+{
+  "scenes": [
+    {
+      "id": "hook", "kind": "title",
+      "kicker": "ContextCon · Theme 02 · Never Solve It Twice",
+      "title": "Support agents keep solving the same problem twice.",
+      "source": "Level AI conversation analysis, Jan–Apr 2026 (vendor study)",
+      "stats": [
+        {"value": "20.7%", "label": "of email and ticket conversations are repeat contacts"},
+        {"value": "{repeat_tokens}", "label": "input tokens on repeat tickets with FixForward + Meko"}
+      ],
+      "narration": "One in five support tickets is a customer coming back with the same problem. AI support agents make it worse: every agent, and every new session, starts from zero. FixForward gives a support team one governed memory, built on Meko, so the fix one agent found yesterday is the first thing every agent checks today."
+    },
+    {
+      "id": "architecture", "kind": "architecture",
+      "title": "One Meko context, three datapacks, one writer",
+      "narration": "Four kinds of agents share one Meko datapack. Triage routes, two specialists diagnose, and a curator is the only agent allowed to write. New fixes wait in a separate staging datapack until a person approves them. Billing records live in a third datapack that only the billing specialist can read. Tickets, steps and fix outcomes go into an AMP Postgres database inside the same datapack."
+    },
+    {
+      "id": "first-fix", "kind": "screens", "badge": "Live dashboard · first time",
+      "shots": [],
+      "narration": "Here is a webhook ticket the team has never seen. The API specialist searches Meko, reads the delivery logs and finds an expired TLS certificate. The candidate fix goes to the review queue, a person approves it, and the curator writes it to shared memory with a runbook artifact."
+    },
+    {
+      "id": "reuse", "kind": "screens", "badge": "Live dashboard · reuse",
+      "shots": [],
+      "narration": "A few tickets later a Korean customer reports the same symptom. Context search returns the approved fix, re-ranked by how often it has held up in Postgres. The agent runs one verification call and answers. The trace card shows exactly why: which fix, learned by which agent, on which ticket, stored as which Meko memory. The same story is in the Meko portal as a decision trace."
+    },
+    {
+      "id": "learning", "kind": "screens", "badge": "Learning over time",
+      "shots": [],
+      "narration": "Memory has to stay correct, not just grow. A fix that holds up three times graduates to collective memory. When the product retired webhook signature version one, the old fix stopped working: the reopened ticket demoted it, and the replacement was learned on the next ticket. Weak searches from the self-learning tab become knowledge articles, a person approves them, and Meko replays the search to confirm the gap is closed."
+    },
+    {
+      "id": "results", "kind": "bars",
+      "title": "Repeat tickets: baseline vs FixForward + Meko",
+      "subtitle": "{runs} runs × 80 synthetic tickets, same model and tools · DeepSeek V4.1 Flash · quality judged by GLM-5.3 Flash",
+      "bars": [],
+      "narration": "We measured it on eighty tickets against a baseline that gets the full product documentation in every prompt. On repeat tickets FixForward sends {repeat_tokens_words} input tokens, makes {repeat_calls_words} model calls, and answers {repeat_time_words}, with accuracy {repeat_acc_words}. Review kept {governance_words}. On real duplicate issues from public GitHub repositories, Meko put the original answer first in {replay_hit1_words} of cases."
+    },
+    {
+      "id": "outro", "kind": "outro",
+      "title": "FixForward",
+      "subtitle": "Governed shared memory for support agents · built on Meko",
+      "kicker": "{repo_url}",
+      "narration": "One agent's learning, approved once, becomes every agent's advantage. The code, setup steps and full results are on GitHub."
+    }
+  ]
+}

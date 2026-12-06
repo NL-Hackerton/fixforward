@@ -1,0 +1,345 @@
+{
+ "run_id": "meko-20261206T125211-6e22",
+ "mode": "meko",
+ "model": "deepseek-ai/deepseek-v4.1-flash-1017",
+ "options": {
+  "governance": "review",
+  "rerank": true,
+  "demotion": true,
+  "reviewer_error": 0.0,
+  "graduate_after": 3,
+  "human_review": false,
+  "audit": false,
+  "fast_lane": true,
+  "seed": 7
+ },
+ "backend": "cloud",
+ "quota": {
+  "conversation_add_message": {
+   "used": 13,
+   "limit": 1000
+  },
+  "memory_add": {
+   "used": 177,
+   "limit": 10000
+  },
+  "memory_search": {
+   "used": 0,
+   "limit": 1000
+  },
+  "knowledgebase_search": {
+   "used": 180,
+   "limit": 1000
+  },
+  "context_search": {
+   "used": 480,
+   "limit": 1000
+  }
+ },
+ "fixes": [
+  {
+   "id": "F-001-6e22",
+   "root_cause": "webhook_tls_cert_expired",
+   "summary": "The webhook endpoint's TLS certificate expired on 2026-11-01, so Ledgerline cannot complete the TLS handshake and no requests reach the customer's server.",
+   "steps": [
+    "Verify with webhook_delivery_logs",
+    "Renew the TLS certificate for hooks.amberlightsupply.example.",
+    "Install the renewed certificate with the full intermediate chain.",
+    "Verify the new expiry date and that the chain is complete (e.g. openssl s_client -connect hooks.amberlightsupply.example:443 -showcerts).",
+    "Resend the failed events from the dashboard before the 3-day retry window drops them (oldest drop 2026-11-04).",
+    "Automate certificate renewal and expiry monitoring to prevent recurrence."
+   ],
+   "source_agent": "api-specialist",
+   "source_ticket": "T-001",
+   "memory_id": "d98822a0-68b1-4f47-907b-21ad65934f0e",
+   "runbook_hash": "f9051eb3068595fc0162ccd68785a76551b1dcb2c0e109ba35cdea39c65c8e06",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Webhook events not reaching our server. The customer's webhook endpoint is marked as failing in the dashboard and their server receives no incoming webhook requests, though payments still succeed."
+  },
+  {
+   "id": "F-003-6e22",
+   "root_cause": "webhook_clock_skew",
+   "summary": "Two of the five endpoint hosts behind the load balancer have clocks drifted ~12 minutes, beyond the 300 s signature timestamp tolerance, so their signature verification rejects deliveries with HTTP 400 'Timestamp outside the tolerance zone'.",
+   "steps": [
+    "Verify with webhook_delivery_logs",
+    "Enable NTP synchronisation (chrony/systemd-timesyncd) on all endpoint hosts behind the load balancer, especially the two drifted hosts.",
+    "Verify each host's clock offset is within a few seconds (e.g. chronyc tracking / timedatectl).",
+    "Re-check that all 5 hosts accept the same test event.",
+    "Resend the failed events from the dashboard before the 3-day retry window drops them.",
+    "Add clock-offset monitoring/alerting to prevent recurrence."
+   ],
+   "source_agent": "api-specialist",
+   "source_ticket": "T-003",
+   "memory_id": "7bb0eb98-905f-4e84-8b53-8c68b8e14e36",
+   "runbook_hash": "5f05dffb63aa48cfced1c1f87eb109403d68a080a91d3eebb4a0be599bf0387d",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Webhook deliveries failing with 400 from our endpoint. Since November 1, most webhook deliveries to the customer's endpoint fail with HTTP 400 because their signature verification rejects the requests, leaving orders stuck in pending."
+  },
+  {
+   "id": "F-005-6e22",
+   "root_cause": "card_authorization_hold",
+   "summary": "The second $597.99 the customer sees is an un-voided card verification authorization hold from checkout, not a real charge; it will lapse around 2026-11-10.",
+   "steps": [
+    "Verify with payment_method_status",
+    "Confirm in Payments that only one charge (ch_6ubkLNng2FJZ2q) was captured for 597.99 USD on 2026-11-03.",
+    "Explain to the customer that the second amount is a pending authorization hold from card verification, not a captured charge.",
+    "Void the authorization hold from the dashboard if it is still open, or tell the customer it will lapse automatically around 2026-11-10.",
+    "Advise the customer to ask their issuer to release the hold if it does not drop off after that date.",
+    "Review checkout verification settings to auto-void unused authorization holds so this does not recur."
+   ],
+   "source_agent": "billing-specialist",
+   "source_ticket": "T-005",
+   "memory_id": "b42b0859-8338-447c-8ff6-d602538b6ebc",
+   "runbook_hash": "4bbe84a48283e5518e82a8479ea64796c5c2dfcf03891bdb5711ad82d6fea427",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Customer sees two charges but we charged once. A customer reports two $597.99 charges on November 3, but the merchant's dashboard shows only one successful charge, so there is nothing to refund."
+  },
+  {
+   "id": "F-006-6e22",
+   "root_cause": "api_key_missing_scope",
+   "summary": "The restricted API key rk_live_...3671 used by the service lacks the customers:write scope, so POST /v1/customers returns 403 while read endpoints succeed.",
+   "steps": [
+    "Verify with api_key_scopes",
+    "In Developers > API keys, edit the scopes of rk_live_...3671 and add customers:write.",
+    "Save the change — no deployment or key rotation is needed.",
+    "Retry the failing POST /v1/customers requests and confirm they return 2xx.",
+    "Audit the key's scope set against all endpoints the service calls so no other write scope is missing."
+   ],
+   "source_agent": "api-specialist",
+   "source_ticket": "T-006",
+   "memory_id": "5b03d07c-9083-49f2-9da9-cfa08664892e",
+   "runbook_hash": "011eec1a28a86daea31113c266254486ff422d2ca5eba93a23783cde04699c82",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "403 errors when creating customers. After switching to a new API key during a security review, the customer's backend receives 403 errors when creating customers, while other calls like listing charges still succeed."
+  },
+  {
+   "id": "F-007-6e22",
+   "root_cause": "payout_rolling_reserve",
+   "summary": "A 15% rolling reserve was applied on 2026-11-01 after the 30-day dispute rate reached 2.30% (above the 1.0% threshold). It withholds 15% of daily charge volume for 90 days; the November 4 payout withheld 3,425.70 USD, leaving 18,750.00 USD after 662.30 USD in fees.",
+   "steps": [
+    "Verify with account_status",
+    "Explain the rolling reserve and its release schedule to the customer's finance team.",
+    "Show the payout breakdown: gross 22,838.00 USD, reserve withheld 3,425.70 USD, fees 662.30 USD, paid 18,750.00 USD.",
+    "Note the first reserve release is scheduled for 2027-01-30, with 23,979.90 USD reserved so far.",
+    "Work on reducing the dispute rate below 1.0% to have the reserve reviewed or lifted."
+   ],
+   "source_agent": "billing-specialist",
+   "source_ticket": "T-007",
+   "memory_id": "3e4160f3-bd1b-46fc-9b42-6f9d50da0fcc",
+   "runbook_hash": "cbf2306fb6d99f9218d30c5dd74f2dc7a7ac7dad436167c3483b06af75d02556",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Payout lower than expected. The customer's November 4 payout of $18,750.00 is lower than their sales for the period, and they want to know where the missing money went."
+  },
+  {
+   "id": "F-008-6e22",
+   "root_cause": "api_region_host_mismatch",
+   "summary": "Account moved to the EU (Frankfurt) region on 2026-11-02; the integration still calls the old US host api.ledgerline.example, so every request returns 401. Point the SDK base URL to eu.api.ledgerline.example.",
+   "steps": [
+    "Verify with region_settings",
+    "Update the SDK/API base URL from https://api.ledgerline.example to https://eu.api.ledgerline.example in all backend services, workers and scheduled jobs.",
+    "Redeploy/restart the services so the new host takes effect.",
+    "Confirm requests reach eu.api.ledgerline.example and return 2xx.",
+    "Audit any other integrations, scripts or webhook-adjacent tooling for the old host."
+   ],
+   "source_agent": "api-specialist",
+   "source_ticket": "T-008",
+   "memory_id": "4c1cc82d-9a27-4bd9-a471-ec91bb7407ec",
+   "runbook_hash": "9c32c9130e4ba8d8187fe6d8720a66c22942235dbfabea28f490e2ef2baa2ec4",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "All API calls failing with 401. Since November 2, all of Redfern Goods' backend API requests fail with 401 even though their unchanged keys show as active, possibly after a recent account/region change."
+  },
+  {
+   "id": "F-010-6e22",
+   "root_cause": "charge_retry_no_idempotency",
+   "summary": "The duplicate charge was created by a client retry of a timed-out POST /v1/charges request that did not reuse an Idempotency-Key, so a second charge was created. Refund the extra charge and make retries reuse the original idempotency key.",
+   "steps": [
+    "Verify with recent_api_errors",
+    "Confirm in Payments that both ch_Gmy8zitaJzStcE and ch_iqXeTUZVtwruaj succeeded for 850.99 EUR on 2026-11-05.",
+    "Refund the duplicate charge ch_iqXeTUZVtwruaj (the second one) in full.",
+    "Update the integration so every retry of POST /v1/charges reuses the original Idempotency-Key header.",
+    "Add retry logic that reuses the same key after timeouts/gateway errors to prevent future duplicates."
+   ],
+   "source_agent": "billing-specialist",
+   "source_ticket": "T-010",
+   "memory_id": "09510cf6-b226-4a82-8453-412781ca5de2",
+   "runbook_hash": "ba04f4ca3d6cce3d60ae951878cc50a4cb55ca964b519d9e2efeacd4e73eefb3",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Customer charged twice for one order. Elmstead Media's customer was charged €850.99 twice for order #85387 on November 5, though their system shows only one order, and they want to know how the second charge arose and get it refunded."
+  },
+  {
+   "id": "F-013-6e22",
+   "root_cause": "subscription_proration_overlap",
+   "summary": "The plan-change request restarted the billing cycle (billing_cycle_anchor=now) while also generating immediate proration, so the overlapping period was billed twice: once on the proration invoice and once on the full new-plan invoice. Stop sending billing_cycle_anchor=now for ordinary plan changes and credit/refund the overlap.",
+   "steps": [
+    "Verify with invoice_history",
+    "Confirm in Invoices that two paid invoices exist for the same subscription on November 7: a proration invoice and a full Plus invoice.",
+    "Refund or credit the duplicate/overlapping amount (the proration invoice) to the customer.",
+    "Update the plan-change integration to omit billing_cycle_anchor=now for ordinary upgrades so proration is applied without restarting the cycle.",
+    "Re-test a plan change in a sandbox to confirm only one invoice is generated."
+   ],
+   "source_agent": "billing-specialist",
+   "source_ticket": "T-013",
+   "memory_id": "4654440b-faa2-4ef2-a653-c20379f1ad3d",
+   "runbook_hash": "28287f496e0a935b9f6d31443d1c099aff10e08a2409e063345acec26da2e590",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Customer billed twice after an upgrade. A subscriber was billed twice on the same day after upgrading from Starter to Plus, and the customer wants a refund for the duplicate charge."
+  },
+  {
+   "id": "F-019-6e22",
+   "root_cause": "payout_bank_verification",
+   "summary": "Payouts are paused because the new payout bank account (****4545 at Northline Savings) has not been verified with micro-deposits.",
+   "steps": [
+    "Verify with payment_method_status",
+    "Have a Finance or Admin member go to Settings > Payouts > Verify account.",
+    "Enter the two micro-deposit amounts sent on 2026-11-08 to confirm the new bank account.",
+    "Once verified, the 51,660.00 EUR balance will be paid out on the next scheduled payout date (daily, T+2).",
+    "If the micro-deposit amounts are not available, request them to be resent from the Payouts settings."
+   ],
+   "source_agent": "billing-specialist",
+   "source_ticket": "T-019",
+   "memory_id": "ab8d76b2-4755-43f4-88b9-388659e73dde",
+   "runbook_hash": "35711baec5ba633cede95cbad8b769530c5eea86e3a48d4cbf1962980d670f86",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Payout did not arrive. Harborview Studios expected a payout of about €51,660.00 on November 9 that never arrived, while their dashboard balance keeps growing."
+  },
+  {
+   "id": "F-022-6e22",
+   "root_cause": "webhook_ip_allowlist_stale",
+   "summary": "Customer's firewall/allowlist only admits Ledgerline's previous webhook delivery range 198.51.100.0/24; deliveries from the new range 203.0.113.64/26 time out.",
+   "steps": [
+    "Verify with region_settings",
+    "Update the receiver's firewall/allowlist to admit Ledgerline's new webhook delivery range 203.0.113.64/26 (and keep 198.51.100.0/24 only if needed during transition).",
+    "Confirm outbound TCP 443 from 203.0.113.64/26 is permitted to hooks.copperleaflearning.example.",
+    "Send a test event from the dashboard and verify HTTP 200.",
+    "Resend the 332 queued failed events before the 3-day retry window drops them.",
+    "Add monitoring/alerting for Ledgerline IP range change notices (sent by email 2026-10-14)."
+   ],
+   "source_agent": "api-specialist",
+   "source_ticket": "T-022",
+   "memory_id": "9fbf65ba-079d-4532-9cbb-bf1bb913d24f",
+   "runbook_hash": "1237b7a06757fa30a62b7ad936660671388bfbb9f5aa4107633102b79284a430",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 2,
+   "success_count": 2,
+   "reopen_count": 0,
+   "graduated": false,
+   "symptoms": "Webhook delivery timeouts. Since November 10, every webhook delivery attempt times out in the dashboard even though the customer's receiver responds in under 100 ms and is reachable from the internet."
+  },
+  {
+   "id": "F-024-6e22",
+   "root_cause": "api_key_roll_expired",
+   "summary": "The old key sk_live_...aa24 expired at 2026-11-10 04:51 after its 24h overlap window; worker-1, worker-2 and cron-1 still use it, so their requests fail with 401. Deploy the replacement key sk_live_...c491 to those hosts.",
+   "steps": [
+    "Verify with api_key_scopes",
+    "Deploy the replacement key sk_live_...c491 to worker-1, worker-2 and cron-1 (and any other hosts still using sk_live_...aa24).",
+    "Restart/redeploy those services so the new key takes effect.",
+    "Confirm requests from all hosts succeed (no more 401 'could not be authorized').",
+    "Audit scripts, scheduled jobs and other integrations for the expired key.",
+    "Add key-rotation tracking so replacement keys reach every host before the overlap window ends."
+   ],
+   "source_agent": "api-specialist",
+   "source_ticket": "T-024",
+   "memory_id": "d0452dc3-fac1-4fde-85b8-43ae605475e0",
+   "runbook_hash": "d3a4883d7e4d3acb2404b3fc123b3de1f51434279032afac3a381ae64e0a05f1",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 2,
+   "success_count": 2,
+   "reopen_count": 0,
+   "graduated": false,
+   "symptoms": "Authentication failures after key maintenance. After rotating API keys in the dashboard, the customer's worker fleet now receives 'The request could not be authorized' errors, even though the new key works manually."
+  },
+  {
+   "id": "F-033-6e22",
+   "root_cause": "payout_negative_balance",
+   "summary": "A refund batch of 69,045.00 EUR on 2026-11-12 exceeded the available balance of 18,412.00 EUR, creating a deficit of -50,633.00 EUR. New charge volume is applied to the deficit before payouts resume; the current deficit is -40,506.40 EUR and should clear around 2026-11-22.",
+   "steps": [
+    "Verify with invoice_history",
+    "Explain that the November 16 payout was not created because the refund batch on 2026-11-12 pushed the balance negative.",
+    "Show the breakdown: 110 refunds totalling 69,045.00 EUR vs 18,412.00 EUR available, leaving -50,633.00 EUR.",
+    "Note the current deficit is -40,506.40 EUR and new charge volume is covering it; payouts resume once it clears, expected around 2026-11-22.",
+    "Advise timing large refund batches against available balance, or contact support to arrange a top-up/credit if the deficit must be cleared sooner."
+   ],
+   "source_agent": "billing-specialist",
+   "source_ticket": "T-033",
+   "memory_id": "d17fbf44-5a93-48fc-b05c-8c1f5819019f",
+   "runbook_hash": "2ca437092f21ffd3eb30e5d052910d1b1d64c0e37338649d8f3ce4c6c98b51b4",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Payout missing after a busy refund period. Payout missing after a busy refund period"
+  },
+  {
+   "id": "F-041-6e22",
+   "root_cause": "webhook_sig_v2_required",
+   "summary": "Endpoint still verifies retired v1 webhook signatures; since 2026-11-16 only v2 signatures are sent, so every event fails with 400.",
+   "steps": [
+    "Verify with webhook_delivery_logs",
+    "Upgrade the server SDK to version 5.0 or later (or update custom verification code to verify the v2 signature scheme).",
+    "Redeploy the webhook endpoint and confirm signature verification uses the v2 header.",
+    "Resend the failed events from the dashboard before the retry window drops them.",
+    "Monitor deliveries to confirm 2xx responses."
+   ],
+   "source_agent": "api-specialist",
+   "source_ticket": "T-041",
+   "memory_id": "423e8b97-0b06-48eb-bc97-bd1c90d46736",
+   "runbook_hash": "f6edf0266a65b17c8007d8efa652023591c8441b44be3682c4fa213778316c75",
+   "status": "active",
+   "superseded_by": null,
+   "reuse_count": 3,
+   "success_count": 3,
+   "reopen_count": 0,
+   "graduated": true,
+   "symptoms": "Webhook signature checks failing for every event. Webhook signature checks failing for every event"
+  }
+ ]
+}

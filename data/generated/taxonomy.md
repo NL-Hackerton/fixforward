@@ -1,0 +1,13 @@
+- webhook_clock_skew: (api) Webhook signature timestamp rejected because the receiving server's clock drifted beyond the 300 s tolerance.
+- webhook_tls_cert_expired: (api) Webhook endpoint's TLS certificate expired, so deliveries fail during the handshake.
+- webhook_ip_allowlist_stale: (api) Customer network only admits Ledgerline's previous webhook delivery range, so deliveries from the new range time out.
+- api_key_missing_scope: (api) Restricted API key lacks the scope required by one endpoint, so those writes fail with 403.
+- api_key_roll_expired: (api) A rolled API key expired after its overlap window while some hosts still use it, so their requests fail with 401.
+- api_region_host_mismatch: (api) Account moved to another data residency region but the integration still calls the old API host, so every request fails with 401.
+- charge_retry_no_idempotency: (billing) Client retried a timed-out charge request without reusing an Idempotency-Key, creating a second charge.
+- subscription_proration_overlap: (billing) Plan change sent billing_cycle_anchor=now with immediate proration, so a proration invoice and a full invoice were both charged.
+- card_authorization_hold: (billing) Checkout card verification left an un-voided authorization for the full amount that the bank shows next to the real charge.
+- payout_bank_verification: (billing) Payout destination bank account was changed and is not yet verified with micro-deposits, so payouts are paused.
+- payout_rolling_reserve: (billing) A rolling reserve applied after an elevated dispute rate withholds a fixed percentage of each payout.
+- payout_negative_balance: (billing) A refund batch larger than the available balance left a deficit that new charges must cover before payouts resume.
+- webhook_sig_v2_required: (api) Endpoint still verifies the retired v1 webhook signature; since 2026-11-16 only v2 signatures are sent.

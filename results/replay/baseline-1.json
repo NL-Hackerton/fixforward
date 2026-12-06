@@ -1,0 +1,333 @@
+{
+ "summary": {
+  "baseline": {
+   "n": 40,
+   "accuracy": 0.45,
+   "input_tokens": 9346.1
+  }
+ },
+ "rows": {
+  "baseline": [
+   {
+    "dup": "astral-sh/uv#23248",
+    "gold": "R-astral-sh/uv-20783",
+    "answer": "R-astral-sh/uv-20783",
+    "correct": true,
+    "input_tokens": 9293,
+    "output_tokens": 117
+   },
+   {
+    "dup": "astral-sh/uv#23227",
+    "gold": "R-astral-sh/uv-1910",
+    "answer": "R-astral-sh/uv-1910",
+    "correct": true,
+    "input_tokens": 9192,
+    "output_tokens": 98
+   },
+   {
+    "dup": "astral-sh/uv#22543",
+    "gold": "R-astral-sh/uv-19023",
+    "answer": "R-astral-sh/uv-19023",
+    "correct": true,
+    "input_tokens": 9518,
+    "output_tokens": 97
+   },
+   {
+    "dup": "astral-sh/uv#21954",
+    "gold": "R-astral-sh/uv-18317",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9572,
+    "output_tokens": 133
+   },
+   {
+    "dup": "astral-sh/uv#21819",
+    "gold": "R-astral-sh/uv-6568",
+    "answer": "R-astral-sh/uv-6568",
+    "correct": true,
+    "input_tokens": 9512,
+    "output_tokens": 105
+   },
+   {
+    "dup": "astral-sh/uv#21392",
+    "gold": "R-astral-sh/uv-16314",
+    "answer": "R-astral-sh/uv-16314",
+    "correct": true,
+    "input_tokens": 9178,
+    "output_tokens": 84
+   },
+   {
+    "dup": "astral-sh/uv#21358",
+    "gold": "R-astral-sh/uv-8758",
+    "answer": "R-astral-sh/uv-8758",
+    "correct": true,
+    "input_tokens": 9447,
+    "output_tokens": 167
+   },
+   {
+    "dup": "astral-sh/uv#21336",
+    "gold": "R-astral-sh/uv-10336",
+    "answer": "R-astral-sh/uv-20792",
+    "correct": false,
+    "input_tokens": 9159,
+    "output_tokens": 84
+   },
+   {
+    "dup": "astral-sh/uv#21287",
+    "gold": "R-astral-sh/uv-8441",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9298,
+    "output_tokens": 114
+   },
+   {
+    "dup": "astral-sh/uv#21009",
+    "gold": "R-astral-sh/uv-19832",
+    "answer": "R-astral-sh/uv-19832",
+    "correct": true,
+    "input_tokens": 9242,
+    "output_tokens": 131
+   },
+   {
+    "dup": "astral-sh/uv#20931",
+    "gold": "R-astral-sh/uv-3636",
+    "answer": "R-astral-sh/uv-3636",
+    "correct": true,
+    "input_tokens": 9437,
+    "output_tokens": 106
+   },
+   {
+    "dup": "astral-sh/uv#20907",
+    "gold": "R-astral-sh/uv-15357",
+    "answer": "R-astral-sh/uv-15357",
+    "correct": true,
+    "input_tokens": 9442,
+    "output_tokens": 108
+   },
+   {
+    "dup": "astral-sh/uv#20906",
+    "gold": "R-astral-sh/uv-15011",
+    "answer": "R-astral-sh/uv-20792",
+    "correct": false,
+    "input_tokens": 9418,
+    "output_tokens": 82
+   },
+   {
+    "dup": "astral-sh/uv#20854",
+    "gold": "R-astral-sh/uv-20792",
+    "answer": "R-astral-sh/uv-20792",
+    "correct": true,
+    "input_tokens": 9274,
+    "output_tokens": 147
+   },
+   {
+    "dup": "astral-sh/uv#20570",
+    "gold": "R-astral-sh/uv-9811",
+    "answer": "R-astral-sh/uv-9811",
+    "correct": true,
+    "input_tokens": 9455,
+    "output_tokens": 82
+   },
+   {
+    "dup": "astral-sh/uv#19957",
+    "gold": "R-astral-sh/uv-12449",
+    "answer": "R-astral-sh/uv-12449",
+    "correct": true,
+    "input_tokens": 9222,
+    "output_tokens": 63
+   },
+   {
+    "dup": "astral-sh/uv#19918",
+    "gold": "R-astral-sh/uv-5903",
+    "answer": "R-astral-sh/uv-5903",
+    "correct": true,
+    "input_tokens": 9367,
+    "output_tokens": 93
+   },
+   {
+    "dup": "astral-sh/uv#19873",
+    "gold": "R-astral-sh/uv-15968",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9282,
+    "output_tokens": 133
+   },
+   {
+    "dup": "astral-sh/uv#19362",
+    "gold": "R-astral-sh/uv-14333",
+    "answer": "R-astral-sh/uv-14333",
+    "correct": true,
+    "input_tokens": 9414,
+    "output_tokens": 62
+   },
+   {
+    "dup": "astral-sh/uv#19043",
+    "gold": "R-astral-sh/uv-10204",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9409,
+    "output_tokens": 97
+   },
+   {
+    "dup": "astral-sh/ruff#30999",
+    "gold": "R-astral-sh/ruff-19397",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9310,
+    "output_tokens": 45
+   },
+   {
+    "dup": "astral-sh/ruff#30935",
+    "gold": "R-astral-sh/ruff-23942",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9349,
+    "output_tokens": 94
+   },
+   {
+    "dup": "astral-sh/ruff#30851",
+    "gold": "R-astral-sh/ruff-11264",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9220,
+    "output_tokens": 99
+   },
+   {
+    "dup": "astral-sh/ruff#30233",
+    "gold": "R-astral-sh/ruff-12613",
+    "answer": "R-astral-sh/ruff-12613",
+    "correct": true,
+    "input_tokens": 9480,
+    "output_tokens": 69
+   },
+   {
+    "dup": "astral-sh/ruff#30212",
+    "gold": "R-astral-sh/ruff-3421",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9439,
+    "output_tokens": 148
+   },
+   {
+    "dup": "astral-sh/ruff#29798",
+    "gold": "R-astral-sh/ruff-6293",
+    "answer": "R-astral-sh/ruff-6293",
+    "correct": true,
+    "input_tokens": 9247,
+    "output_tokens": 105
+   },
+   {
+    "dup": "astral-sh/ruff#29767",
+    "gold": "R-astral-sh/ruff-25808",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9358,
+    "output_tokens": 102
+   },
+   {
+    "dup": "astral-sh/ruff#29724",
+    "gold": "R-astral-sh/ruff-16536",
+    "answer": "R-astral-sh/ruff-16536",
+    "correct": true,
+    "input_tokens": 9363,
+    "output_tokens": 81
+   },
+   {
+    "dup": "astral-sh/ruff#29672",
+    "gold": "R-astral-sh/ruff-19219",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9423,
+    "output_tokens": 85
+   },
+   {
+    "dup": "astral-sh/ruff#29550",
+    "gold": "R-astral-sh/ruff-22394",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9162,
+    "output_tokens": 124
+   },
+   {
+    "dup": "astral-sh/ruff#29438",
+    "gold": "R-astral-sh/ruff-7847",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9371,
+    "output_tokens": 162
+   },
+   {
+    "dup": "astral-sh/ruff#29302",
+    "gold": "R-astral-sh/ruff-21025",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9293,
+    "output_tokens": 44
+   },
+   {
+    "dup": "astral-sh/ruff#29300",
+    "gold": "R-astral-sh/ruff-12092",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9131,
+    "output_tokens": 86
+   },
+   {
+    "dup": "astral-sh/ruff#29249",
+    "gold": "R-astral-sh/ruff-10347",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9245,
+    "output_tokens": 48
+   },
+   {
+    "dup": "astral-sh/ruff#29230",
+    "gold": "R-astral-sh/ruff-8704",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9400,
+    "output_tokens": 97
+   },
+   {
+    "dup": "astral-sh/ruff#29170",
+    "gold": "R-astral-sh/ruff-29169",
+    "answer": "R-astral-sh/ruff-29169",
+    "correct": true,
+    "input_tokens": 9573,
+    "output_tokens": 102
+   },
+   {
+    "dup": "astral-sh/ruff#28870",
+    "gold": "R-astral-sh/ruff-17344",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9504,
+    "output_tokens": 32
+   },
+   {
+    "dup": "astral-sh/ruff#28512",
+    "gold": "R-astral-sh/ruff-11378",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9160,
+    "output_tokens": 89
+   },
+   {
+    "dup": "astral-sh/ruff#28324",
+    "gold": "R-astral-sh/ruff-12451",
+    "answer": "none",
+    "correct": false,
+    "input_tokens": 9179,
+    "output_tokens": 79
+   },
+   {
+    "dup": "astral-sh/ruff#28007",
+    "gold": "R-astral-sh/ruff-20042",
+    "answer": "R-astral-sh/uv-20783",
+    "correct": false,
+    "input_tokens": 9506,
+    "output_tokens": 71
+   }
+  ]
+ }
+}

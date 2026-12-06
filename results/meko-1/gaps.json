@@ -1,0 +1,13 @@
+[
+ {
+  "query": "Duplicate entry on a customer card\nSeveral customers say their banking app shows our charge twice. Our records and the Ledgerline dashboard show a single payment for each of them. We do not know what the second entry is.",
+  "decision": "approved",
+  "title": "Customer sees a duplicate charge in their banking app while Ledgerline shows one payment",
+  "indexed": "completed",
+  "verify": "improved"
+ },
+ {
+  "query": "Duplicate charges during a busy period\nDuring a traffic spike on November 6, several customers saw two identical charges on their cards. Our logs show that some requests to Ledgerline timed out at that time. We want to stop this from happening again.",
+  "decision": "rejected"
+ }
+]

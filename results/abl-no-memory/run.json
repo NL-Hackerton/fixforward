@@ -1,0 +1,40 @@
+{
+ "run_id": "meko-20261206T125211-ae08",
+ "mode": "meko",
+ "model": "deepseek-ai/deepseek-v4.1-flash-1017",
+ "options": {
+  "governance": "none",
+  "rerank": true,
+  "demotion": true,
+  "reviewer_error": 0.0,
+  "graduate_after": 999,
+  "human_review": false,
+  "audit": false,
+  "fast_lane": true,
+  "seed": 7
+ },
+ "backend": "cloud",
+ "quota": {
+  "conversation_add_message": {
+   "used": 13,
+   "limit": 1000
+  },
+  "memory_add": {
+   "used": 149,
+   "limit": 10000
+  },
+  "memory_search": {
+   "used": 0,
+   "limit": 1000
+  },
+  "knowledgebase_search": {
+   "used": 164,
+   "limit": 1000
+  },
+  "context_search": {
+   "used": 493,
+   "limit": 1000
+  }
+ },
+ "fixes": []
+}

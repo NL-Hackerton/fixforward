@@ -1,0 +1,34 @@
+[
+  {
+    "name": "account_status",
+    "description": "Account standing, plan, balance, payout schedule, reserves and restrictions."
+  },
+  {
+    "name": "api_key_scopes",
+    "description": "API keys on the account with type, status, scopes, expiry and restrictions, and which key failing requests used."
+  },
+  {
+    "name": "webhook_delivery_logs",
+    "description": "Recent webhook delivery attempts per endpoint with HTTP status, response excerpt, TLS or connection errors."
+  },
+  {
+    "name": "recent_api_errors",
+    "description": "API requests that returned errors recently, grouped by status and error type, with request header details."
+  },
+  {
+    "name": "invoice_history",
+    "description": "Invoices, subscription and proration line items, Ledgerline plan invoices and balance adjustments."
+  },
+  {
+    "name": "payment_method_status",
+    "description": "Billing card, payout destination bank accounts and the state of customer cards on recent charges."
+  },
+  {
+    "name": "rate_limit_usage",
+    "description": "Request rate against the account's rate limits over the last 24 hours, with 429 counts per endpoint."
+  },
+  {
+    "name": "region_settings",
+    "description": "Data residency region, required API host, region moves and webhook delivery network settings."
+  }
+]
